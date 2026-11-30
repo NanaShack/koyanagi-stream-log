@@ -208,6 +208,43 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
 .tprev img{width:100%;height:100%;object-fit:cover;display:block}
 .thumbbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lthumb{width:64px;aspect-ratio:16/9;border-radius:4px;object-fit:cover;display:block;max-width:100%}
+/* events */
+.secthead{margin:4px 0 -2px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.evcard{display:grid;gap:6px;align-content:start;text-align:left;padding:14px 16px;border:1px solid var(--line);background:var(--surface);border-radius:12px;min-width:0}
+.evcard:hover{border-color:var(--accent)}
+.evcard.ongoing{border-color:color-mix(in srgb,var(--now) 45%,var(--line));box-shadow:inset 4px 0 0 var(--now)}
+.evcard h4{margin:0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.evtop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:20px}
+.evdate{font-size:12px;color:var(--muted)}
+.evline{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;align-items:baseline}
+.evline a{color:var(--accent)}
+.evres{font-weight:700;color:var(--accent)}
+.evsub{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.evhero{padding:16px 20px;display:grid;gap:8px}
+.evhero h2{margin:0;font-size:22px;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
+#evDetailView .below{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media (max-width:760px){#evDetailView .below{grid-template-columns:minmax(0,1fr)}}
+.arows{display:grid;margin:0 -16px}
+.arow{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.arow:first-child{border-top:0}
+.athb{display:grid;place-items:center;width:112px;aspect-ratio:16/9;max-width:100%;padding:0;border-radius:6px;overflow:hidden;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 18%,var(--surface));color:var(--c);font-size:11px;font-weight:700}
+.athb img{width:100%;height:100%;object-fit:cover;display:block}
+.athb span{padding:4px;text-align:center;line-height:1.25;overflow:hidden}
+.ainfo{display:grid;gap:2px;min-width:0}
+.ainfo .at{border:0;background:none;padding:0;text-align:left;font-weight:700;overflow-wrap:anywhere;line-height:1.45}
+.ainfo .at:hover{color:var(--accent)}
+.ainfo .sub,.arow>.sub{font-size:12px;color:var(--muted)}
+.alink{white-space:nowrap;text-decoration:none;font-size:13px;padding:5px 10px}
+@media (max-width:520px){.arow{grid-template-columns:88px minmax(0,1fr)}.athb{width:88px}.arow>.alink,.arow>.sub{grid-column:2;justify-self:start}}
+.mates{display:flex;flex-wrap:wrap;gap:6px}
+.mate{border:1px solid var(--line);background:var(--sunk);border-radius:999px;padding:3px 11px;font-size:13px}
+.mate b{color:var(--accent);font-weight:600;margin-left:2px}
+.evchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:-4px}
+.evchip{border:1px dashed var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:2px 10px;font-size:12px}
+.evchip:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.evtag summary{cursor:pointer;font-weight:700;font-size:13px}
+.evtag[open] summary{margin-bottom:4px}
 
 /* bank */
 .bank-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px 28px;padding:18px 20px;align-items:end}
@@ -333,19 +370,28 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
     <div class="panel rows" id="streamRows"></div>
   </section>
 
-  <section id="view-events" hidden style="display:grid;gap:12px">
-    <div class="panel card">
-      <h3>記録をイベントにまとめる<small>タイトル・メモにキーワードを含む記録に、イベント名をまとめて付けます（イベント未設定の記録だけ）</small></h3>
-      <form id="evTagForm" novalidate>
-        <div class="fgrid">
-          <label class="f">イベント名<input type="text" id="ev_name" list="eventList" placeholder="例：にじさんじ甲子園2026"></label>
-          <label class="f">キーワード<input type="text" id="ev_kw" placeholder="例：にじ甲"></label>
-          <div class="dlg-actions" style="align-self:end"><button class="btn primary" type="submit" id="ev_apply">まとめる</button></div>
-        </div>
-        <p class="err" id="ev_err"></p>
-      </form>
+  <section id="view-events" hidden style="display:grid;gap:14px">
+    <div id="evListView" style="display:grid;gap:14px">
+      <div class="toolbar">
+        <div class="range">参加したイベント</div>
+        <span class="spacer"></span>
+        <button class="btn primary" type="button" id="evNewBtn">イベントを作る</button>
+      </div>
+      <div id="eventCards" style="display:grid;gap:12px"></div>
+      <details class="panel card evtag">
+        <summary>キーワードで記録をまとめてイベントに入れる</summary>
+        <p class="hint">タイトル・メモにキーワードを含む記録に、イベント名をまとめて付けます（イベント未設定の記録だけ）。</p>
+        <form id="evTagForm" novalidate>
+          <div class="fgrid">
+            <label class="f">イベント名<input type="text" id="ev_name" list="eventList" placeholder="例：にじさんじ甲子園2026"></label>
+            <label class="f">キーワード<input type="text" id="ev_kw" placeholder="例：にじ甲"></label>
+            <div class="dlg-actions" style="align-self:end"><button class="btn primary" type="submit" id="ev_apply">まとめる</button></div>
+          </div>
+          <p class="err" id="ev_err"></p>
+        </form>
+      </details>
     </div>
-    <div id="eventCards" style="display:grid;gap:14px"></div>
+    <div id="evDetailView" hidden style="display:grid;gap:14px"></div>
   </section>
 
   <section id="view-works" hidden style="display:grid;gap:12px">
@@ -449,6 +495,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
         </div>
       </div>
       <label class="f full">イベント（任意）<input type="text" id="s_event" list="eventList" placeholder="例：にじさんじ甲子園2026（同じイベントの配信をまとめて見られます）"></label>
+      <div class="full evchips" id="s_evchips" hidden></div>
       <label class="f full">メモ<textarea id="s_note" placeholder="遊んだゲーム名、企画内容、印象に残った話など"></textarea></label>
     </div>
     <datalist id="gameList"></datalist>
@@ -474,6 +521,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
       <label class="f full">共演・参加メンバー<input type="text" id="w_with" placeholder="読点・カンマ区切り"></label>
       <label class="f full">URL<input type="url" id="w_url" placeholder="https://"></label>
       <label class="f full">イベント（任意）<input type="text" id="w_event" list="eventList" placeholder="例：にじさんじ甲子園2026"></label>
+      <div class="full evchips" id="w_evchips" hidden></div>
       <label class="f full">メモ<textarea id="w_note" placeholder="原曲、MIX・イラスト担当、セットリストなど"></textarea></label>
     </div>
     <p class="err" id="w_err"></p>
@@ -907,42 +955,184 @@ $('#bkLedger').addEventListener('click',e=>{
   saveBank({entries:(cfg().entries||[]).filter(x=>x.id!==b.dataset.delentry)}).then(()=>toast('削除しました')).catch(()=>{});
 });
 
-// ---------- イベント（同じイベントの配信・出演をまとめる） ----------
+// ---------- イベント（参加したイベントのまとめ） ----------
+// store.events = { イベント名: {status,from,to,team,mates,result,url,memo} }。記録側は stream.event / work.event にイベント名を持つ
+const EV_STATUS=[{id:'auto',label:'期間から自動'},{id:'ongoing',label:'開催中'},{id:'planned',label:'これから'},{id:'done',label:'終了'}];
+const EV_ST_LABEL={ongoing:'開催中',planned:'これから',done:'終了'};
+const EV_ST_COLOR={ongoing:'var(--now)',planned:'var(--c-plan)',done:'var(--muted)'};
 const evMeta=()=>{try{return (store&&store.events)||{}}catch(e){return {}}}; // 起動直後はまだ読み込み前
 function eventNames(){const s=new Set();for(const x of streams)if(x.event)s.add(x.event);for(const x of works)if(x.event)s.add(x.event);for(const k of Object.keys(evMeta()))s.add(k);return [...s]}
+function evStatus(m){
+  if(m.status&&m.status!=='auto')return m.status;
+  const t=ymd(new Date());
+  if(m.from||m.to){if(m.to&&m.to<t)return 'done';if(m.from&&m.from>t)return 'planned';return 'ongoing'}
+  return '';
+}
+const safeUrl=u=>/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+function evData(n){
+  const m=evMeta()[n]||{};
+  const ss=streams.filter(x=>x.event===n&&valid(x)),ww=works.filter(x=>x.event===n&&parseYmd(x.date));
+  const items=[...ss.map(o=>({k:'s',d:o.date,t:o.start||'',o})),...ww.map(o=>({k:'w',d:o.date,t:o.time||'',o}))].sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+  const ds=items.map(i=>i.d);
+  return {n,m,items,ss,ww,first:m.from||ds[0]||'',last:m.to||ds[ds.length-1]||'',tot:ss.reduce((a,o)=>a+durOf(o),0),st:evStatus(m),mates:splitNames(m.mates)};
+}
+const evPeriod=c=>c.first?`${c.first.replace(/-/g,'.')}${c.last&&c.last!==c.first?' – '+c.last.replace(/-/g,'.'):''}`:'期間未設定';
+const stChip=st=>st?`<span class="chip" style="--c:${EV_ST_COLOR[st]}">${EV_ST_LABEL[st]}</span>`:'';
+const ongoingEvents=()=>eventNames().filter(n=>evStatus(evMeta()[n]||{})==='ongoing');
+
+let evOpen=null,evDirty=false; // evOpen: 詳細を開いているイベント名（''は新規作成）
 function renderEvents(){
   const names=eventNames();
   $('#eventList').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
-  const ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains('ev-memo'))return; // 入力中は描き直さない
-  const cards=names.map(n=>{
-    const ss=streams.filter(x=>x.event===n&&valid(x)),ww=works.filter(x=>x.event===n&&parseYmd(x.date));
-    const items=[...ss.map(o=>({k:'s',d:o.date,t:o.start||'',o})),...ww.map(o=>({k:'w',d:o.date,t:o.time||'',o}))].sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
-    const ds=items.map(i=>i.d);
-    return {n,items,ss,ww,first:ds[0]||'',last:ds[ds.length-1]||'',tot:ss.reduce((a,o)=>a+durOf(o),0)};
-  }).sort((a,b)=>b.last.localeCompare(a.last)||a.n.localeCompare(b.n,'ja'));
-  $('#eventCards').innerHTML=cards.length?cards.map(c=>{
-    const memo=(evMeta()[c.n]||{}).memo||'';
-    const rows=c.items.map(i=>{const d=parseYmd(i.d);
-      if(i.k==='s'){const s=i.o,cat=catOf(s.category);return `<button type="button" class="row" data-stream="${esc(s.id)}"><span class="date">${s.date.replace(/-/g,'.')}<small>${WD[d.getDay()]}</small></span><span class="time">${esc(timeLabel(s))}・${durLabel(s)}</span><span class="title">${esc(s.title||cat.label)}${splitNames(s.collab).length?`<span class="sub">with ${esc(splitNames(s.collab).join('、'))}</span>`:''}</span><span class="chip" style="--c:var(--c-${cat.id})">配信・${cat.label}</span></button>`}
-      const w=i.o,t=typeOf(w.type),col=w.type==='cover'?'song':w.type==='original'?'other':w.type==='dance'?'game':w.type==='live'?'plan':'talk';
-      return `<button type="button" class="row" data-work="${esc(w.id)}"><span class="date">${w.date.replace(/-/g,'.')}<small>${WD[d.getDay()]}</small></span><span class="time">${esc(w.time||'')}</span><span class="title">${esc(w.title||t.label)}${splitNames(w.with).length?`<span class="sub">with ${esc(splitNames(w.with).join('、'))}</span>`:''}</span><span class="chip" style="--c:var(--c-${col})">${t.label}</span></button>`}).join('');
-    return `<div class="panel card"><h3>${esc(c.n)}<small>${c.first?`${c.first.replace(/-/g,'.')} – ${c.last.replace(/-/g,'.')}`:'記録なし'}</small></h3>
-      <div class="summary" style="padding:0"><div><span class="k">配信</span><span class="v">${c.ss.length}<small>回</small></span></div><div><span class="k">合計配信時間</span><span class="v">${Math.floor(c.tot/60)}<small>時間</small>${pad(c.tot%60)}<small>分</small></span></div><div><span class="k">歌みた・出演</span><span class="v">${c.ww.length}<small>件</small></span></div></div>
-      <label class="f">まとめメモ（結果・名場面など。入力して枠の外を押すと保存）<textarea class="ev-memo" data-event="${esc(c.n)}" rows="5" ${canWrite?'':'disabled'}>${esc(memo)}</textarea></label>
-      <div class="rows" style="margin:0 -16px">${rows||'<p class="empty-note" style="padding:0 16px">このイベントの記録はまだありません。</p>'}</div></div>`;
-  }).join(''):emptyBlock('イベントはまだありません','配信や歌みた・ライブの記録に「イベント」を入れるか、上のフォームでまとめて付けると、イベントごとのまとめがここに表示されます。');
+  renderEvChips();
+  if(evOpen!==null){
+    if(evOpen&&!names.includes(evOpen)){evOpen=null;evDirty=false}
+    else{$('#evListView').hidden=true;$('#evDetailView').hidden=false;if(!evDirty)renderEventDetail();return}
+  }
+  $('#evListView').hidden=false;$('#evDetailView').hidden=true;
+  $('#evNewBtn').hidden=!canWrite;
+  const cards=names.map(evData).sort((a,b)=>{
+    const o={ongoing:0,planned:1,'':2,done:3};
+    return (o[a.st]-o[b.st])||b.last.localeCompare(a.last)||a.n.localeCompare(b.n,'ja');
+  });
+  const card=c=>`<button type="button" class="evcard ${c.st==='ongoing'?'ongoing':''}" data-evopen="${esc(c.n)}">
+      <div class="evtop">${stChip(c.st)}<span class="evdate num">${evPeriod(c)}</span></div>
+      <h4>${esc(c.n)}</h4>
+      ${c.m.team||c.m.result?`<div class="evline">${c.m.team?`<span>チーム <b>${esc(c.m.team)}</b></span>`:''}${c.m.result?`<span class="evres">${esc(c.m.result)}</span>`:''}</div>`:''}
+      ${c.mates.length?`<div class="evsub">with ${esc(c.mates.join('、'))}</div>`:''}
+      <div class="evsub num">配信 ${c.ss.length}回・${c.tot?fmtDur(c.tot):'0分'}${c.ww.length?`・歌みた/出演 ${c.ww.length}件`:''}</div>
+    </button>`;
+  const on=cards.filter(c=>c.st==='ongoing'),rest=cards.filter(c=>c.st!=='ongoing');
+  $('#eventCards').innerHTML=cards.length?
+    (on.length?`<p class="secthead">開催中のイベント</p><div class="evgrid">${on.map(card).join('')}</div>`:'')+
+    (rest.length?`<p class="secthead">${on.length?'ほかのイベント':'参加したイベント'}</p><div class="evgrid">${rest.map(card).join('')}</div>`:'')
+    :emptyBlock('イベントはまだありません','「イベントを作る」でイベント名・チーム名・チームメイトを登録するか、配信の記録に「イベント」を入れると、ここにまとめが表示されます。','<button class="btn primary" type="button" data-evnew>イベントを作る</button>');
 }
-$('#eventCards').addEventListener('click',e=>{
-  const b=e.target.closest('[data-stream]');if(b)return openStream(streams.find(s=>s.id===b.dataset.stream));
-  const p=e.target.closest('[data-work]');if(p)return openWork(works.find(w=>w.id===p.dataset.work));
+function renderEventDetail(){
+  const isNew=evOpen==='',c=isNew?{n:'',m:{status:'auto'},items:[],ss:[],ww:[],first:'',last:'',tot:0,st:'',mates:[]}:evData(evOpen),m=c.m;
+  const url=safeUrl(m.url);
+  const mateCount=n=>{const k=KW(n);return c.ss.filter(s=>splitNames(s.collab).some(x=>KW(x).includes(k)||k.includes(KW(x)))).length};
+  const others=new Map();
+  for(const s of c.ss)for(const x of splitNames(s.collab))if(!c.mates.some(mm=>KW(mm)===KW(x)))others.set(x,(others.get(x)||0)+1);
+  const arow=i=>{
+    const d=parseYmd(i.d),dl=`${i.d.replace(/-/g,'.')}（${WD[d.getDay()]}）`;
+    if(i.k==='s'){
+      const s=i.o,cat=catOf(s.category),src=thumbSrc(s),nm=splitNames(s.collab),u=safeUrl(s.url);
+      return `<div class="arow"><button type="button" class="athb" data-stream="${esc(s.id)}" data-ph="${esc(s.game||cat.label)}" style="--c:var(--c-${cat.id})" aria-label="${esc(s.title||cat.label)}の詳細">${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.closest('.athb').dataset.ph}))">`:`<span>${esc(s.game||cat.label)}</span>`}</button>
+        <div class="ainfo"><button type="button" class="at" data-stream="${esc(s.id)}">${esc(s.title||cat.label)}</button><span class="sub num">${dl} ${esc(timeLabel(s))}・${durLabel(s)}</span>${nm.length?`<span class="sub">with ${esc(nm.join('、'))}</span>`:''}</div>
+        ${u?`<a class="btn alink" href="${esc(u)}" target="_blank" rel="noopener">▶ 見る</a>`:'<span class="sub">URLなし</span>'}</div>`;
+    }
+    const w=i.o,t=typeOf(w.type),u=safeUrl(w.url),nm=splitNames(w.with);
+    return `<div class="arow"><button type="button" class="athb" data-work="${esc(w.id)}" style="--c:var(--c-song)"><span>${esc(t.short)}</span></button>
+      <div class="ainfo"><button type="button" class="at" data-work="${esc(w.id)}">${esc(w.title||t.label)}</button><span class="sub num">${dl} ${esc(w.time||'')} ${t.label}</span>${nm.length?`<span class="sub">with ${esc(nm.join('、'))}</span>`:''}</div>
+      ${u?`<a class="btn alink" href="${esc(u)}" target="_blank" rel="noopener">▶ 見る</a>`:'<span class="sub">URLなし</span>'}</div>`;
+  };
+  const dis=canWrite?'':'disabled';
+  $('#evDetailView').innerHTML=`
+    <div class="toolbar"><button class="btn ghost" type="button" data-evback>‹ イベント一覧</button></div>
+    <div class="evhero panel">
+      <div class="evtop">${stChip(c.st)}<span class="evdate num">${isNew?'':evPeriod(c)}</span></div>
+      <h2>${isNew?'新しいイベント':esc(c.n)}</h2>
+      ${isNew?'':`<div class="evline">${m.team?`<span>チーム <b>${esc(m.team)}</b></span>`:''}${m.result?`<span class="evres">結果：${esc(m.result)}</span>`:''}${url?`<a href="${esc(url)}" target="_blank" rel="noopener">公式ページ ↗</a>`:''}</div>
+      <div class="summary" style="padding:4px 0 0"><div><span class="k">配信</span><span class="v">${c.ss.length}<small>回</small></span></div><div><span class="k">合計配信時間</span><span class="v">${Math.floor(c.tot/60)}<small>時間</small>${pad(c.tot%60)}<small>分</small></span></div><div><span class="k">歌みた・出演</span><span class="v">${c.ww.length}<small>件</small></span></div><div><span class="k">チームメイト</span><span class="v">${c.mates.length}<small>人</small></span></div></div>`}
+    </div>
+    <div class="below">
+      <div style="display:grid;gap:18px;align-content:start;min-width:0">
+        ${isNew?'':`<div class="panel card"><h3>アーカイブ一覧<small>古い順・${c.items.length}件</small></h3>
+          <div class="arows">${c.items.map(arow).join('')||'<p class="empty-note">まだ記録がありません。配信の記録で「イベント」にこのイベント名を入れると、ここに並びます。</p>'}</div>
+          ${canWrite?`<div class="dlg-actions" style="justify-content:flex-start"><button class="btn" type="button" data-evaddstream>このイベントの配信を追加</button></div>`:''}</div>`}
+        ${isNew?'':`<div class="panel card"><h3>チームメイト<small>このイベントで一緒に配信した回数</small></h3>
+          ${c.mates.length?`<div class="mates">${c.mates.map(n=>`<span class="mate">${esc(n)} <b class="num">${mateCount(n)}回</b></span>`).join('')}</div>`:'<p class="empty-note">右の「チームメイト」に名前を入れると、一緒に配信した回数が出ます。</p>'}
+          ${others.size?`<p class="hint" style="margin:4px 0 0">ほかに一緒に配信した人：${[...others].sort((a,b)=>b[1]-a[1]).map(([n,k])=>`${esc(n)}（${k}回）`).join('、')}</p>`:''}</div>`}
+      </div>
+      <div class="panel card">
+        <h3>イベント情報</h3>
+        <form id="evInfoForm" novalidate>
+          <div class="fgrid">
+            <label class="f full">イベント名<input type="text" id="ei_name" value="${esc(c.n)}" placeholder="例：にじさんじ甲子園2026" ${dis}></label>
+            <label class="f full">状態<select id="ei_status" ${dis}>${EV_STATUS.map(s=>`<option value="${s.id}" ${(m.status||'auto')===s.id?'selected':''}>${s.label}</option>`).join('')}</select></label>
+            <label class="f">開始日<input type="date" id="ei_from" value="${esc(m.from||'')}" ${dis}></label>
+            <label class="f">終了日<input type="date" id="ei_to" value="${esc(m.to||'')}" ${dis}></label>
+            <label class="f full">チーム名<input type="text" id="ei_team" value="${esc(m.team||'')}" placeholder="例：チーム〇〇" ${dis}></label>
+            <label class="f full">チームメイト<input type="text" id="ei_mates" value="${esc(m.mates||'')}" placeholder="読点・カンマ区切り（例：渡会雲雀、風楽奏斗）" ${dis}></label>
+            <label class="f full">結果<input type="text" id="ei_result" value="${esc(m.result||'')}" placeholder="例：優勝／ベスト4／総合3位" ${dis}></label>
+            <label class="f full">公式ページURL<input type="url" id="ei_url" value="${esc(m.url||'')}" placeholder="https://" ${dis}></label>
+            <label class="f full">メモ<textarea id="ei_memo" rows="5" placeholder="名場面、試合ごとの結果、もらった賞など" ${dis}>${esc(m.memo||'')}</textarea></label>
+          </div>
+          <p class="hint">「期間から自動」にすると、開始日〜終了日のあいだは「開催中」になります。開催中のイベントは、配信を追加するときにワンタップで選べます。</p>
+          <p class="err" id="ei_err"></p>
+          ${canWrite?`<div class="dlg-actions">${isNew?'':'<button class="btn danger left" type="button" id="ei_del">削除</button>'}<button class="btn primary" type="submit" id="ei_save">${isNew?'イベントを作る':'保存'}</button></div>`:''}
+        </form>
+      </div>
+    </div>`;
+}
+function openEvent(n){evOpen=n;evDirty=false;renderEvents();window.scrollTo({top:0})}
+function renderEvChips(){
+  const on=ongoingEvents();
+  for(const [box,input] of [['#s_evchips','#s_event'],['#w_evchips','#w_event']]){
+    const el=$(box);if(!el)continue;
+    el.innerHTML=on.length&&canWrite?`<span class="hint">開催中：</span>`+on.map(n=>`<button type="button" class="evchip" data-setev="${esc(n)}" data-target="${input}">${esc(n)}</button>`).join(''):'';
+    el.hidden=!el.innerHTML;
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-setev]');if(!b)return;
+  $(b.dataset.target).value=b.dataset.setev;
 });
-$('#eventCards').addEventListener('change',async e=>{
-  const t=e.target.closest('.ev-memo');if(!t||!canWrite)return;
-  const n=t.dataset.event,cur=evMeta();
-  if(((cur[n]||{}).memo||'')===t.value)return;
-  try{apply(await run('saveEvents',{...cur,[n]:{...(cur[n]||{}),memo:t.value}}));toast('メモを保存しました')}
-  catch(err){toast(err.detail&&/不明な操作/.test(err.detail)?'GASのコードが古いようです。新しいCode.gsに差し替えてください。':errMsg(err))}
+$('#view-events').addEventListener('click',e=>{
+  if(e.target.closest('[data-evnew]'))return openEvent('');
+  const o=e.target.closest('[data-evopen]');if(o)return openEvent(o.dataset.evopen);
+  if(e.target.closest('[data-evback]')){evOpen=null;evDirty=false;renderEvents();window.scrollTo({top:0});return}
+  if(e.target.closest('[data-evaddstream]'))return openStream(null,{date:ymd(new Date()),start:'21:00',end:'23:00',event:evOpen});
+  const s=e.target.closest('[data-stream]');if(s)return openStream(streams.find(x=>x.id===s.dataset.stream));
+  const w=e.target.closest('[data-work]');if(w)return openWork(works.find(x=>x.id===w.dataset.work));
+  const del=e.target.closest('#ei_del');
+  if(del&&canWrite){
+    if(!del.dataset.armed){del.dataset.armed='1';del.textContent='もう一度押すと削除（記録は残ります）';return}
+    deleteEvent(evOpen);
+  }
 });
+$('#view-events').addEventListener('input',e=>{if(e.target.closest('#evInfoForm'))evDirty=true});
+$('#evNewBtn').onclick=()=>openEvent('');
+const gasOld=err=>err&&err.detail&&/不明な操作/.test(err.detail)?'GASのコードが古いようです。新しいCode.gsに差し替えてください。':errMsg(err);
+$('#view-events').addEventListener('submit',async e=>{
+  if(!e.target.closest('#evInfoForm'))return;
+  e.preventDefault();if(!canWrite)return;
+  const err=$('#ei_err'),old=evOpen,name=$('#ei_name').value.trim();
+  const meta={status:$('#ei_status').value,from:$('#ei_from').value,to:$('#ei_to').value,team:$('#ei_team').value.trim(),
+    mates:splitNames($('#ei_mates').value).join('、'),result:$('#ei_result').value.trim(),url:$('#ei_url').value.trim(),memo:$('#ei_memo').value};
+  if(!name){err.textContent='イベント名を入れてください。';return}
+  if(name!==old&&eventNames().includes(name)){err.textContent='同じ名前のイベントがもうあります。';return}
+  if(meta.from&&meta.to&&meta.from>meta.to){err.textContent='終了日が開始日より前になっています。';return}
+  if(meta.url&&!safeUrl(meta.url)){err.textContent='公式ページURLは https:// から入れてください。';return}
+  const btn=$('#ei_save');btn.disabled=true;err.textContent='保存しています…';
+  try{
+    const cur={...evMeta()};
+    if(old&&old!==name){
+      // 名前を変えたら、そのイベントの記録もまとめて付け替える
+      const S=streams.filter(x=>x.event===old).map(o=>({...o,event:name})),W=works.filter(x=>x.event===old).map(o=>({...o,event:name}));
+      if(S.length||W.length)apply(await run('importAll',{streams:S,works:W,bank:null},'merge'));
+      delete cur[old];
+    }
+    cur[name]={...(cur[name]||{}),...meta};
+    evDirty=false;evOpen=name;
+    apply(await run('saveEvents',cur));
+    const saved=evMeta()[name]||{};
+    if(saved.team!==meta.team||saved.result!==meta.result||(saved.mates||'')!==meta.mates){
+      evDirty=true;err.textContent='保存先のスプレッドシートに、チーム名・結果などが残りませんでした。Apps Script 側がメモ以外の項目を保存しない作りになっている可能性があります。';return;
+    }
+    err.textContent='';toast(old===''?'イベントを作りました':'保存しました');
+  }catch(x){err.textContent=gasOld(x)}finally{if(btn.isConnected)btn.disabled=false}
+});
+async function deleteEvent(n){
+  try{
+    const S=streams.filter(x=>x.event===n).map(o=>({...o,event:''})),W=works.filter(x=>x.event===n).map(o=>({...o,event:''}));
+    if(S.length||W.length)apply(await run('importAll',{streams:S,works:W,bank:null},'merge'));
+    const cur={...evMeta()};delete cur[n];
+    evOpen=null;evDirty=false;
+    apply(await run('saveEvents',cur));toast('イベントを削除しました（記録はそのまま残っています）');
+  }catch(x){const el=$('#ei_err');if(el)el.textContent=gasOld(x);else toast(gasOld(x))}
+}
 $('#evTagForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!canWrite)return;
   const name=$('#ev_name').value.trim(),kw=KW($('#ev_kw').value),err=$('#ev_err');
