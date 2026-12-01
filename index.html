@@ -208,6 +208,48 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
 .tprev img{width:100%;height:100%;object-fit:cover;display:block}
 .thumbbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lthumb{width:64px;aspect-ratio:16/9;border-radius:4px;object-fit:cover;display:block;max-width:100%}
+/* stats */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:7px 14px;font-weight:500;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.stkpi>div{min-width:0}
+.stkpi .wide{flex:1 1 260px}
+.stkpi .v.sm{font-size:16px;display:block;overflow-wrap:anywhere}
+.stkpi .v.sm small{display:block;font-size:12px;margin:0}
+.dlt{font-size:11.5px;color:var(--muted);font-family:var(--font-num)}
+.dlt.up{color:var(--c-game)} .dlt.down{color:var(--now)}
+.stnotes ul{margin:0;padding-left:1.2em;display:grid;gap:4px;font-size:13.5px}
+.stnotes b{color:var(--accent)}
+.stgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.stgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+@media (max-width:980px){.stgrid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.stgrid2,.stgrid3{grid-template-columns:minmax(0,1fr)}}
+.bc{display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-rows:var(--h) auto;column-gap:6px}
+.bc-y{position:relative}
+.bc-y span{position:absolute;right:0;transform:translateY(50%);font-family:var(--font-num);font-size:10.5px;color:var(--muted);white-space:nowrap}
+.bc-plot{position:relative;border-bottom:1px solid var(--line)}
+.bc-grid{position:absolute;left:0;right:0;border-top:1px solid var(--grid)}
+.bc-bars{position:absolute;inset:0;display:grid;align-items:end;gap:2px}
+.bc-col{height:100%;display:flex;align-items:flex-end;justify-content:center;outline-offset:-1px;cursor:default}
+.bc-col b{display:block;width:min(100%,22px);background:var(--accent);border-radius:4px 4px 0 0;min-height:0}
+.bc-col:hover b,.bc-col:focus-visible b{background:color-mix(in srgb,var(--accent) 75%,var(--ink))}
+.bc.hl .bc-col:not(.cur) b{background:color-mix(in srgb,var(--accent) 40%,var(--surface))}
+.bc.hl .bc-col:not(.cur):hover b{background:color-mix(in srgb,var(--accent) 60%,var(--surface))}
+.bc-x{display:grid;gap:2px;padding-top:4px}
+.bc-x span{font-family:var(--font-num);font-size:10.5px;color:var(--muted);text-align:center;white-space:nowrap;overflow:visible}
+.bc-x span.cur{color:var(--ink);font-weight:700}
+.bc-unit{margin:6px 0 0;font-size:11.5px;color:var(--muted)}
+.sttbl summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.sttable{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.sttable th,.sttable td{text-align:left;padding:4px 6px;border-top:1px solid var(--line)}
+.sttable td:not(:first-child),.sttable th:not(:first-child){text-align:right;font-family:var(--font-num)}
+.heat{display:grid;grid-template-columns:22px repeat(24,minmax(0,1fr));gap:2px;font-size:10.5px}
+.heat span{color:var(--muted);font-family:var(--font-num);line-height:1.6}
+.heat .hd{font-family:var(--font-ui);align-self:center}
+.heat i{height:clamp(12px,3.2vw,20px);border-radius:3px;background:color-mix(in srgb,var(--accent) calc(var(--a)*100%),var(--sunk));min-width:0}
+.heat i:hover{outline:2px solid var(--ink);outline-offset:-1px}
+.sttip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:5px 9px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px rgb(0 0 0 / .2)}
 /* events */
 .secthead{margin:4px 0 -2px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
 .evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
@@ -311,6 +353,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
     <button role="tab" data-tab="month" aria-selected="true">月間カレンダー</button>
     <button role="tab" data-tab="week" aria-selected="false">週間タイムライン</button>
     <button role="tab" data-tab="list" aria-selected="false">配信一覧</button>
+    <button role="tab" data-tab="stats" aria-selected="false">配信データ</button>
     <button role="tab" data-tab="works" aria-selected="false">歌みた・ライブ</button>
     <button role="tab" data-tab="events" aria-selected="false">イベント</button>
     <button role="tab" data-tab="bank" aria-selected="false">配信貯金</button>
@@ -392,6 +435,34 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
       </details>
     </div>
     <div id="evDetailView" hidden style="display:grid;gap:14px"></div>
+  </section>
+
+  <section id="view-stats" hidden style="display:grid;gap:14px">
+    <div class="toolbar">
+      <div class="seg" id="stUnit" role="group" aria-label="集計の単位"><button type="button" data-unit="week">週</button><button type="button" data-unit="month">月</button><button type="button" data-unit="year">年</button></div>
+      <button class="iconbtn" id="stPrev" type="button" aria-label="前の期間">‹</button>
+      <div class="range" id="stLabel"></div>
+      <button class="iconbtn" id="stNext" type="button" aria-label="次の期間">›</button>
+      <button class="btn ghost" id="stToday" type="button">今月</button>
+    </div>
+    <div class="panel summary stkpi" id="stKpi"></div>
+    <div class="panel card stnotes"><h3>ひとことまとめ</h3><ul id="stNotes"></ul></div>
+    <div class="stgrid2">
+      <div class="panel card"><h3 id="stInTitle"></h3><div id="stIn"></div>
+        <details class="sttbl"><summary>表で見る</summary><div id="stInTable"></div></details></div>
+      <div class="panel card"><h3 id="stHistTitle"></h3><div id="stHist"></div></div>
+    </div>
+    <p class="secthead">配信の傾向</p>
+    <div class="stgrid2">
+      <div class="panel card"><h3>配信を始める時間<small>開始時刻ごとの回数</small></h3><div id="stStart"></div><p class="hint" id="stStartNote" style="margin:0"></p></div>
+      <div class="panel card"><h3>曜日ごと<small>回数・配信時間</small></h3><div id="stWeekday"></div></div>
+    </div>
+    <div class="panel card"><h3>曜日 × 時間帯<small>どの時間に配信していることが多いか</small></h3><div id="stHeat"></div></div>
+    <div class="stgrid3">
+      <div class="panel card"><h3>配信内容<small>回数順</small></h3><div id="stCat"></div></div>
+      <div class="panel card"><h3>よく遊んだゲーム<small>配信時間順</small></h3><div id="stGame"></div></div>
+      <div class="panel card"><h3>コラボ相手<small>回数順</small></h3><div id="stCollab"></div></div>
+    </div>
   </section>
 
   <section id="view-works" hidden style="display:grid;gap:12px">
@@ -636,7 +707,7 @@ $('#hourLab').innerHTML=Array.from({length:24},(_,h)=>`<span>${h%3===0?h:''}</sp
 function setTab(t){
   tab=t;try{localStorage.setItem(NS+'tab',t)}catch(e){}
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
-  for(const v of ['month','week','list','works','events','bank'])$('#view-'+v).hidden=v!==t;
+  for(const v of ['month','week','list','stats','works','events','bank'])$('#view-'+v).hidden=v!==t;
 }
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 
@@ -955,6 +1026,157 @@ $('#bkLedger').addEventListener('click',e=>{
   saveBank({entries:(cfg().entries||[]).filter(x=>x.id!==b.dataset.delentry)}).then(()=>toast('削除しました')).catch(()=>{});
 });
 
+// ---------- 配信データ（週・月・年の集計と配信傾向） ----------
+// 配信時間は開始日の配信として数える。グラフはすべて単色（色で区別しない）で、数値は文字でも出す
+let stUnit='month',stCur=new Date();
+try{const u=localStorage.getItem(NS+'stUnit');if(u==='week'||u==='month'||u==='year')stUnit=u}catch(e){}
+function stRange(unit,d){
+  if(unit==='week'){const s=weekStartOf(d);return {s,e:addDays(s,7)}}
+  if(unit==='month'){const s=new Date(d.getFullYear(),d.getMonth(),1);return {s,e:new Date(d.getFullYear(),d.getMonth()+1,1)}}
+  const s=new Date(d.getFullYear(),0,1);return {s,e:new Date(d.getFullYear()+1,0,1)};
+}
+const stShift=(unit,d,n)=>unit==='week'?addDays(d,7*n):unit==='month'?new Date(d.getFullYear(),d.getMonth()+n,1):new Date(d.getFullYear()+n,0,1);
+function stLabel(unit,r){
+  const s=r.s,e=addDays(r.e,-1);
+  if(unit==='week')return `<span class="num">${s.getFullYear()}.${pad(s.getMonth()+1)}.${pad(s.getDate())}</span> – <span class="num">${pad(e.getMonth()+1)}.${pad(e.getDate())}</span>`;
+  if(unit==='month')return `<span class="num">${s.getFullYear()}</span>年 <span class="num">${s.getMonth()+1}</span>月`;
+  return `<span class="num">${s.getFullYear()}</span>年`;
+}
+const stShort=(unit,r)=>unit==='week'?`${r.s.getMonth()+1}/${r.s.getDate()}週`:unit==='month'?`${r.s.getMonth()+1}月`:`${r.s.getFullYear()}年`;
+const inRange=(s,r)=>{if(!valid(s))return false;const d=parseYmd(s.date);return d>=r.s&&d<r.e};
+function stAgg(r){
+  const list=streams.filter(s=>inRange(s,r));
+  const tot=list.reduce((a,s)=>a+durOf(s),0),known=list.filter(s=>durOf(s)>0);
+  const days=new Set(list.map(s=>s.date));
+  const today=new Date(),t0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  const span=Math.round((r.e-r.s)/864e5),elapsed=t0<r.s?0:t0>=r.e?span:Math.round((t0-r.s)/864e5)+1;
+  const longest=known.reduce((m,s)=>!m||durOf(s)>durOf(m)?s:m,null);
+  const collab=list.filter(s=>splitNames(s.collab).length).length;
+  return {list,n:list.length,tot,avg:known.length?Math.round(tot/known.length):0,days:days.size,span,elapsed,longest,collab,unknown:list.length-known.length};
+}
+const hm=m=>`${Math.floor(m/60)}<small>時間</small>${pad(m%60)}<small>分</small>`;
+const hShort=m=>m>=60?`${(m/60).toFixed(m>=600?0:1)}時間`:`${m}分`;
+function delta(cur,prev,fmt){
+  if(prev==null)return '';
+  const d=cur-prev;if(!d)return `<span class="dlt">前の期間と同じ</span>`;
+  return `<span class="dlt ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${fmt(Math.abs(d))}</span>`;
+}
+// 縦棒グラフ。items:[{label,value,tip,cur,sub}]、value は分または回数
+function barChart(items,{fmt=v=>v,height=150,labelEvery=1,unitLabel='',highlight=false,time=false}={}){
+  const mx=Math.max(...items.map(i=>i.value),0);
+  if(!mx)return `<p class="empty-note">この期間の配信はありません。</p>`;
+  const step=time?timeStep(mx/3):niceStep(mx/3),top=Math.ceil(mx/step)*step;
+  const ticks=[];for(let v=0;v<=top+1e-9;v+=step)ticks.push(v);
+  return `<div class="bc ${highlight?'hl':''}" style="--h:${height}px">
+    <div class="bc-y">${ticks.map(v=>`<span style="bottom:${v/top*100}%">${fmt(v)}</span>`).join('')}</div>
+    <div class="bc-plot">${ticks.map(v=>`<i class="bc-grid" style="bottom:${v/top*100}%"></i>`).join('')}
+      <div class="bc-bars" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(i=>`<div class="bc-col ${i.cur?'cur':''}" tabindex="0" data-tip="${esc(i.tip)}" aria-label="${esc(i.tip)}"><b style="height:${i.value/top*100}%"></b></div>`).join('')}</div>
+    </div>
+    <div></div>
+    <div class="bc-x" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map((i,k)=>`<span class="${i.cur?'cur':''}">${k%labelEvery===0||i.cur?esc(i.label):''}</span>`).join('')}</div>
+  </div>${unitLabel?`<p class="bc-unit">${unitLabel}</p>`:''}`;
+}
+// 分の目盛り：30分・1時間・2時間・3時間・5時間・10時間… の区切り
+function timeStep(raw){for(const m of [15,30,60,120,180,300,600,1200,1800,3000,6000,12000])if(raw<=m)return m;return Math.ceil(raw/6000)*6000}
+const hTick=v=>!v?'0':v<60?v+'分':(v/60)+'h';
+function niceStep(raw){if(raw<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+// 横棒の順位リスト（名前と数値を必ず文字で出す）
+function rankList(rows,{empty}={}){
+  if(!rows.length)return `<p class="empty-note">${empty||'データがありません。'}</p>`;
+  const mx=Math.max(...rows.map(r=>r.v),1);
+  return `<ul class="rank">${rows.map(r=>`<li data-tip="${esc(r.tip||'')}"><span>${esc(r.name)}</span><span class="num">${r.text}</span><span class="bar"><i style="width:${r.v/mx*100}%"></i></span></li>`).join('')}</ul>`;
+}
+function renderStats(){
+  const r=stRange(stUnit,stCur),prevR=stRange(stUnit,stShift(stUnit,r.s,-1));
+  document.querySelectorAll('#stUnit button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.unit===stUnit));
+  $('#stLabel').innerHTML=stLabel(stUnit,r);
+  $('#stToday').textContent=stUnit==='week'?'今週':stUnit==='month'?'今月':'今年';
+  const a=stAgg(r),p=stAgg(prevR);
+  const prevOk=streams.some(s=>valid(s)&&parseYmd(s.date)<r.s); // 前の期間より昔の記録があるときだけ比べる
+  const pv=v=>prevOk?v:null;
+  $('#stKpi').innerHTML=
+    `<div><span class="k">配信回数</span><span class="v">${a.n}<small>回</small></span>${delta(a.n,pv(p.n),v=>v+'回')}</div>`+
+    `<div><span class="k">合計配信時間${a.unknown?`（長さ不明${a.unknown}件を除く）`:''}</span><span class="v">${hm(a.tot)}</span>${delta(a.tot,pv(p.tot),fmtDur)}</div>`+
+    `<div><span class="k">1回の平均</span><span class="v">${a.avg?hm(a.avg):'—'}</span>${a.avg&&p.avg?delta(a.avg,pv(p.avg),fmtDur):''}</div>`+
+    `<div><span class="k">配信した日</span><span class="v">${a.days}<small>日 / ${a.elapsed||a.span}日</small></span>${delta(a.days,pv(p.days),v=>v+'日')}</div>`+
+    `<div><span class="k">コラボ配信</span><span class="v">${a.collab}<small>回${a.n?`（${Math.round(a.collab/a.n*100)}%）`:''}</small></span></div>`+
+    `<div class="wide"><span class="k">いちばん長い配信</span><span class="v sm">${a.longest?`${fmtDur(durOf(a.longest))}<small>${esc(a.longest.date.replace(/-/g,'.'))} ${esc(a.longest.title||catOf(a.longest.category).label)}</small>`:'—'}</span></div>`;
+  // 期間内の推移
+  let items=[],every=1;
+  if(stUnit==='year'){
+    for(let m=0;m<12;m++){const rr={s:new Date(r.s.getFullYear(),m,1),e:new Date(r.s.getFullYear(),m+1,1)},x=stAgg(rr);items.push({label:`${m+1}月`,value:x.tot,tip:`${r.s.getFullYear()}年${m+1}月：${x.n}回・${fmtDur(x.tot)}`,n:x.n})}
+  }else{
+    for(let d=new Date(r.s);d<r.e;d=addDays(d,1)){const rr={s:d,e:addDays(d,1)},x=stAgg(rr);items.push({label:stUnit==='week'?`${d.getDate()}(${WD[d.getDay()]})`:`${d.getDate()}`,value:x.tot,tip:`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})：${x.n?`${x.n}回・${fmtDur(x.tot)}`:'配信なし'}`,n:x.n,cur:ymd(d)===ymd(new Date())})}
+    if(stUnit==='month')every=5;
+  }
+  $('#stInTitle').innerHTML=`${stUnit==='year'?'月ごと':'日ごと'}の配信時間<small>${stUnit==='year'?'1年の流れ':'棒にふれると回数と時間'}</small>`;
+  $('#stIn').innerHTML=barChart(items,{fmt:hTick,time:true,labelEvery:every});
+  $('#stInTable').innerHTML=`<table class="sttable"><thead><tr><th>${stUnit==='year'?'月':'日'}</th><th>回数</th><th>配信時間</th></tr></thead><tbody>${items.map(i=>`<tr><td>${esc(i.label)}</td><td>${i.n}</td><td>${i.value?fmtDur(i.value):'—'}</td></tr>`).join('')}</tbody></table>`;
+  // これまでの推移
+  const hist=[];
+  if(stUnit==='year'){
+    const ys=streams.filter(valid).map(s=>+s.date.slice(0,4));const y0=Math.min(...ys,r.s.getFullYear());
+    for(let y=y0;y<=Math.max(r.s.getFullYear(),new Date().getFullYear());y++){const rr=stRange('year',new Date(y,0,1)),x=stAgg(rr);hist.push({label:`${y}`,value:x.tot,tip:`${y}年：${x.n}回・${fmtDur(x.tot)}`,cur:y===r.s.getFullYear()})}
+  }else{
+    for(let k=-11;k<=0;k++){const rr=stRange(stUnit,stShift(stUnit,r.s,k)),x=stAgg(rr);hist.push({label:stUnit==='week'?`${rr.s.getMonth()+1}/${rr.s.getDate()}`:`${rr.s.getMonth()+1}月`,value:x.tot,tip:`${stShort(stUnit,rr)}（${rr.s.getFullYear()}）：${x.n}回・${fmtDur(x.tot)}`,cur:k===0})}
+  }
+  $('#stHistTitle').innerHTML=`${stUnit==='week'?'週ごと':stUnit==='month'?'月ごと':'年ごと'}の推移<small>${stUnit==='year'?'記録のある年':'表示中の期間までの12'+(stUnit==='week'?'週':'か月')}・濃い棒が表示中</small>`;
+  $('#stHist').innerHTML=barChart(hist,{fmt:hTick,time:true,labelEvery:stUnit==='week'?2:1,highlight:true});
+  // 傾向
+  const L=a.list;
+  const wd=Array.from({length:7},()=>({n:0,m:0})),starts=new Array(24).fill(0),heat=Array.from({length:7},()=>new Array(24).fill(0));
+  for(const s of L){
+    const d=parseYmd(s.date);wd[d.getDay()].n++;wd[d.getDay()].m+=durOf(s);
+    const st=toMin(s.start);if(st==null)continue;starts[Math.floor(st/60)]++;
+    if(placed(s)){const dur=durOf(s);for(let k=0;k<dur;k++){const t=st+k,day=(d.getDay()+Math.floor(t/1440))%7;heat[day][Math.floor((t%1440)/60)]++}}
+  }
+  $('#stWeekday').innerHTML=rankList(wd.map((x,i)=>({name:WD[i]+'曜',v:x.m,text:`${x.n}回・${x.m?fmtDur(x.m):'—'}`})),{empty:'配信がありません。'});
+  const sItems=starts.map((v,h)=>({label:String(h),value:v,tip:`${h}時台に開始：${v}回`}));
+  $('#stStart').innerHTML=barChart(sItems,{fmt:v=>v+'回',height:110,labelEvery:3});
+  const stMins=L.map(s=>toMin(s.start)).filter(v=>v!=null);
+  const avgStart=stMins.length?Math.round(stMins.map(m=>m<360?m+1440:m).reduce((x,y)=>x+y,0)/stMins.length)%1440:null;
+  const late=L.filter(s=>{const m=toMin(s.start);return m!=null&&m<300}).length,noon=L.filter(s=>{const m=toMin(s.start);return m!=null&&m>=300&&m<1080}).length;
+  $('#stStartNote').innerHTML=avgStart==null?'':`平均の開始時刻 <b class="num">${pad(Math.floor(avgStart/60))}:${pad(avgStart%60)}</b>・夕方以降（18時〜）${stMins.length-late-noon}回・深夜（0〜5時）${late}回・日中（5〜18時）${noon}回`;
+  // 曜日×時間帯のヒートマップ（配信していた分数）
+  const hx=Math.max(1,...heat.flat());
+  $('#stHeat').innerHTML=L.some(placed)?`<div class="heat"><span></span>${Array.from({length:24},(_,h)=>`<span class="hh">${h%3===0?h:''}</span>`).join('')}${heat.map((row,d)=>`<span class="hd">${WD[d]}</span>`+row.map((v,h)=>`<i data-tip="${WD[d]}曜 ${h}時台：${v?fmtDur(v)+'配信':'配信なし'}" style="--a:${v?0.15+0.85*v/hx:0}"></i>`).join('')).join('')}</div><p class="bc-unit">色が濃いほど、その時間帯に長く配信しています（開始日の曜日から数えて、日付をまたぐ分は次の曜日に入ります）。</p>`:'<p class="empty-note">開始時刻のわかる配信がありません。</p>';
+  // 内容・ゲーム・コラボ
+  const cat=CATS.map(c=>{const ls=L.filter(s=>(s.category||'other')===c.id);return {name:c.label,v:ls.length,m:ls.reduce((x,s)=>x+durOf(s),0)}}).filter(x=>x.v).sort((x,y)=>y.v-x.v);
+  $('#stCat').innerHTML=rankList(cat.map(x=>({name:x.name,v:x.v,text:`${x.v}回（${Math.round(x.v/a.n*100)}%）・${fmtDur(x.m)}`})),{empty:'配信がありません。'});
+  const gm=new Map();for(const s of L)for(const g of splitNames(s.game)){const v=gm.get(g)||{n:0,m:0};v.n++;v.m+=durOf(s);gm.set(g,v)}
+  $('#stGame').innerHTML=rankList([...gm].sort((x,y)=>y[1].m-x[1].m||y[1].n-x[1].n).slice(0,8).map(([g,v])=>({name:g,v:v.m||v.n,text:`${v.n}回・${v.m?fmtDur(v.m):'—'}`})),{empty:'ゲームタイトルを入れた配信がありません。'});
+  const cm=new Map();for(const s of L)for(const n of splitNames(s.collab)){const v=cm.get(n)||{n:0,m:0};v.n++;v.m+=durOf(s);cm.set(n,v)}
+  $('#stCollab').innerHTML=rankList([...cm].sort((x,y)=>y[1].n-x[1].n||y[1].m-x[1].m).slice(0,8).map(([n,v])=>({name:n,v:v.n,text:`${v.n}回・${v.m?fmtDur(v.m):'—'}`})),{empty:'コラボ配信がありません。'});
+  // ひとことまとめ
+  const notes=[];
+  if(a.n){
+    const bw=wd.map((x,i)=>({i,...x})).sort((x,y)=>y.m-x.m||y.n-x.n)[0];
+    const bh=starts.indexOf(Math.max(...starts));
+    notes.push(`${stUnit==='week'?'この週':stUnit==='month'?'この月':'この年'}は <b>${a.n}回</b>・合計 <b>${fmtDur(a.tot)}</b> 配信しました。`);
+    if(prevOk&&p.n)notes.push(`前の${stUnit==='week'?'週':stUnit==='month'?'月':'年'}より配信時間が <b>${a.tot>=p.tot?fmtDur(a.tot-p.tot)+'多い':fmtDur(p.tot-a.tot)+'少ない'}</b>です。`);
+    if(bw.n)notes.push(`いちばん長く配信したのは <b>${WD[bw.i]}曜日</b>${stMins.length?`、よく始めるのは <b>${bh}時台</b>`:''}です。`);
+    if(cat.length)notes.push(`内容は <b>${cat[0].name}</b> が最も多く、全体の ${Math.round(cat[0].v/a.n*100)}% です。`);
+    if(gm.size){const g=[...gm].sort((x,y)=>y[1].m-x[1].m)[0];notes.push(`いちばん遊んだゲームは <b>${esc(g[0])}</b>（${fmtDur(g[1].m)}）です。`)}
+    if(cm.size){const c=[...cm].sort((x,y)=>y[1].n-x[1].n)[0];notes.push(`いちばん多くコラボしたのは <b>${esc(c[0])}</b>（${c[1].n}回）です。`)}
+  }
+  $('#stNotes').innerHTML=notes.length?notes.map(t=>`<li>${t}</li>`).join(''):'<li>この期間の配信記録はありません。</li>';
+}
+document.querySelectorAll('#stUnit button').forEach(b=>b.onclick=()=>{stUnit=b.dataset.unit;try{localStorage.setItem(NS+'stUnit',stUnit)}catch(e){}renderStats()});
+$('#stPrev').onclick=()=>{stCur=stShift(stUnit,stRange(stUnit,stCur).s,-1);renderStats()};
+$('#stNext').onclick=()=>{stCur=stShift(stUnit,stRange(stUnit,stCur).s,1);renderStats()};
+$('#stToday').onclick=()=>{stCur=new Date();renderStats()};
+// グラフのツールチップ（マウスでもキーボードでも）
+(()=>{
+  const tip=document.createElement('div');tip.className='sttip';tip.hidden=true;document.body.appendChild(tip);
+  const show=(el,x,y)=>{const t=el.dataset.tip;if(!t){tip.hidden=true;return}tip.textContent=t;tip.hidden=false;
+    const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x-w/2))+'px';tip.style.top=Math.max(8,y-h-12)+'px'};
+  const root=$('#view-stats');
+  root.addEventListener('pointermove',e=>{const el=e.target.closest('[data-tip]');if(!el)return tip.hidden=true;show(el,e.clientX,e.clientY)});
+  root.addEventListener('pointerleave',()=>tip.hidden=true);
+  root.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]');if(!el)return;const b=el.getBoundingClientRect();show(el,b.left+b.width/2,b.top)});
+  root.addEventListener('focusout',()=>tip.hidden=true);
+  addEventListener('scroll',()=>tip.hidden=true,{passive:true});
+})();
 // ---------- イベント（参加したイベントのまとめ） ----------
 // store.events = { イベント名: {status,from,to,team,mates,result,url,memo} }。記録側は stream.event / work.event にイベント名を持つ
 const EV_STATUS=[{id:'auto',label:'期間から自動'},{id:'ongoing',label:'開催中'},{id:'planned',label:'これから'},{id:'done',label:'終了'}];
@@ -1211,7 +1433,7 @@ $('#bkRules').addEventListener('click',e=>{
   saveBank({rules:(cfg().rules||[]).filter(r=>r.id!==d.dataset.rdel)}).then(()=>toast('ルールを削除しました')).catch(()=>{});
 });
 
-function renderAll(){renderMonth();renderWeek();renderInsights();renderList();renderWorks();renderEvents();renderBank()}
+function renderAll(){renderMonth();renderWeek();renderInsights();renderList();renderStats();renderWorks();renderEvents();renderBank()}
 
 // ---------- dialogs ----------
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
