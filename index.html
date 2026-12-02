@@ -211,7 +211,10 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
 /* 歌みた・ライブの金額表 */
 .wprice{display:grid;gap:4px}
 .wph{font-size:12px;color:var(--muted)}
-.wtable{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center}
+.wtable{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px 8px;align-items:center}
+.wtable .wman{display:grid;place-items:center;min-width:52px}
+.wtable .wman input{width:18px;height:18px;accent-color:var(--accent)}
+.wtable input.manual{opacity:.4}
 .wtable .wcol{font-size:11.5px;color:var(--muted);text-align:center}
 .wtable .wname{font-size:13px;min-width:0;overflow-wrap:anywhere}
 .wtable .wone{grid-column:span 2}
@@ -313,6 +316,17 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
 .lrow .ll small{display:block;color:var(--muted);font-size:11.5px}
 .lrow .la{font-family:var(--font-num);font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .lrow .la.minus{color:var(--now)}
+.lrow .la .own{display:block;font-family:var(--font-ui);font-size:10.5px;font-weight:500;color:var(--accent);text-align:right}
+.lrow .la.need{color:var(--c-plan);font-family:var(--font-ui);font-size:12px}
+.lrow .amtbtn{border:0;background:none;color:var(--muted);font-size:13px;padding:2px 6px;border-radius:6px}
+.lrow .amtbtn:hover{color:var(--accent);background:var(--sunk)}
+.lrow .amtbtn.need{border:1px solid var(--c-plan);color:var(--c-plan);font-size:11.5px;font-weight:700;white-space:nowrap}
+.lrow.editing{grid-template-columns:86px minmax(0,1fr)}
+.lrow.editing .la{grid-column:1/-1}
+.lrow.editing .lx{display:none}
+.amtedit{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.amtedit input{width:110px;border:1px solid var(--accent);background:var(--sunk);border-radius:8px;padding:6px 8px;color:var(--ink);font:inherit;font-family:var(--font-num)}
+.amtedit .btn{padding:5px 10px;font-size:12.5px}
 .lrow.off{opacity:.5}
 .lrow.off .la{text-decoration:line-through}
 .lrow .lx{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);white-space:nowrap}
@@ -511,7 +525,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
             <label class="f">目標の名前<input type="text" id="bk_goalName" placeholder="例：ライブ遠征"></label>
             <label class="f">目標金額（円）<input type="number" id="bk_goal" min="0" step="1000" inputmode="numeric"></label>
           </div>
-          <p class="hint">例：1配信100円＋1時間100円なら、2時間半の配信で350円。開始日より前の配信は数えません。</p>
+          <p class="hint">例：1配信100円＋1時間100円なら、2時間半の配信で350円。開始日より前の配信は数えません。「毎回入力」にした種類は、記録を追加するたびに金額を入れます。どの記録も、貯金の記録の ✎ から金額を個別に変えられます。</p>
           <p class="err" id="bk_err"></p>
           <div class="dlg-actions"><button class="btn primary" type="submit" id="bk_save">ルールを保存</button></div>
         </form>
@@ -575,6 +589,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
       </div>
       <label class="f full">イベント（任意）<input type="text" id="s_event" list="eventList" placeholder="例：にじさんじ甲子園2026（同じイベントの配信をまとめて見られます）"></label>
       <div class="full evchips" id="s_evchips" hidden></div>
+      <label class="f full">貯金額（この配信だけ変えるとき）<input type="number" id="s_bank" min="0" step="10" inputmode="numeric" placeholder="空欄なら自動で計算"></label>
       <label class="f full">メモ<textarea id="s_note" placeholder="遊んだゲーム名、企画内容、印象に残った話など"></textarea></label>
     </div>
     <datalist id="gameList"></datalist>
@@ -602,6 +617,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
       <label class="f full">URL<input type="url" id="w_url" placeholder="https://"></label>
       <label class="f full">イベント（任意）<input type="text" id="w_event" list="eventList" placeholder="例：にじさんじ甲子園2026"></label>
       <div class="full evchips" id="w_evchips" hidden></div>
+      <label class="f full"><span id="w_bankLabel">貯金額</span><input type="number" id="w_bank" min="0" step="10" inputmode="numeric"></label>
       <label class="f full">メモ<textarea id="w_note" placeholder="原曲、MIX・イラスト担当、セットリストなど"></textarea></label>
     </div>
     <p class="err" id="w_err"></p>
@@ -957,24 +973,40 @@ function ruleDesc(r){
   }
   return '';
 }
+// 記録ごとの金額：bankAmount（数値）があればそれを使う。無ければ自動計算。「毎回入力」の種類は bankAmount が無いと未入力
+const hasOwnAmt=x=>!!x&&x.bankAmount!==''&&x.bankAmount!=null&&Number.isFinite(Number(x.bankAmount));
+const typeRow=w=>TYPES.some(t=>t.id===w.type)?w.type:'event';
+const isManual=(b,w)=>!!(b.manual||{})[typeRow(w)];
+const activeRules=b=>(b.rules||[]).filter(r=>r.on!==false);
+function autoStream(b,s,rules=activeRules(b)){
+  const base=Math.round(b.perStream+b.perHour*durOf(s)/60);
+  const hits=rules.filter(r=>ruleMatch(r,s,false)).map(r=>({r,a:ruleAmount(r,s)})).filter(h=>h.a);
+  return {base,hits,amt:base+hits.reduce((a,h)=>a+h.a,0)};
+}
+function autoWork(b,w,rules=activeRules(b)){
+  if(isManual(b,w))return {base:0,hits:[],amt:0,manual:true};
+  const base=workPrice(b,w),hits=rules.filter(r=>ruleMatch(r,w,true)).map(r=>({r,a:r.amount})).filter(h=>h.a);
+  return {base,hits,amt:base+hits.reduce((a,h)=>a+h.a,0)};
+}
 function bankItems(){
   const b=cfg(),items=[];
-  const rules=(b.rules||[]).filter(r=>r.on!==false);
+  const rules=activeRules(b);
   const extra=(base,hits)=>hits.length?` ／ 基本${yen(base)}`+hits.map(h=>`＋${h.r.name||ruleDesc(h.r)} ${yen(h.a)}`).join(''):'';
   for(const s of streams){
     if(!valid(s)||(b.since&&s.date<b.since))continue;
-    const base=Math.round(b.perStream+b.perHour*durOf(s)/60);
-    const hits=rules.filter(r=>ruleMatch(r,s,false)).map(r=>({r,a:ruleAmount(r,s)})).filter(h=>h.a);
-    const amt=base+hits.reduce((a,h)=>a+h.a,0);
+    const a=autoStream(b,s,rules),own=hasOwnAmt(s);
     const counted=b.mode==='all'||!!b.watched[s.id];
-    items.push({kind:'stream',auto:true,id:s.id,date:s.date,sort:s.date+(s.start||'00:00'),label:s.title||catOf(s.category).label,sub:`${timeLabel(s)}・${durLabel(s)}`+extra(base,hits),amount:amt,counted,hits:hits.map(h=>h.r.id)});
+    items.push({kind:'stream',auto:true,id:s.id,date:s.date,sort:s.date+(s.start||'00:00'),label:s.title||catOf(s.category).label,
+      sub:`${timeLabel(s)}・${durLabel(s)}`+(own?` ／ 個別の金額（自動なら${yen(a.amt)}）`:extra(a.base,a.hits)),
+      amount:own?Math.round(Number(s.bankAmount)):a.amt,own,counted,hits:own?[]:a.hits.map(h=>h.r.id)});
   }
   for(const w of works){
     if(!parseYmd(w.date)||(b.since&&w.date<b.since))continue;
-    const base=workPrice(b,w),hits=rules.filter(r=>ruleMatch(r,w,true)).map(r=>({r,a:r.amount})).filter(h=>h.a);
-    const amt=base+hits.reduce((a,h)=>a+h.a,0);
-    if(!amt)continue;
-    items.push({kind:'work',auto:true,id:w.id,date:w.date,sort:w.date+(w.time||'99'),label:w.title||typeOf(w.type).label,sub:workLabel(w)+extra(base,hits),amount:amt,counted:true,hits:hits.map(h=>h.r.id)});
+    const a=autoWork(b,w,rules),own=hasOwnAmt(w),need=!own&&a.manual;
+    if(!own&&!need&&!a.amt)continue;
+    items.push({kind:'work',auto:true,id:w.id,date:w.date,sort:w.date+(w.time||'99'),label:w.title||typeOf(w.type).label,
+      sub:workLabel(w)+(own?(a.manual?' ／ 手入力':` ／ 個別の金額（自動なら${yen(a.amt)}）`):need?' ／ 金額が未入力です':extra(a.base,a.hits)),
+      amount:own?Math.round(Number(w.bankAmount)):a.amt,own,need,manual:a.manual,counted:true,hits:own?[]:a.hits.map(h=>h.r.id)});
   }
   for(const e of (b.entries||[])){
     if(!parseYmd(e.date))continue;
@@ -991,7 +1023,8 @@ function renderBank(){
   const month=items.filter(x=>x.counted&&x.amount>0&&x.date.startsWith(mk)).reduce((a,x)=>a+x.amount,0);
   const nStreams=items.filter(x=>x.kind==='stream'&&x.counted).length;
   $('#bkBal').textContent=yen(bal);
-  $('#bkSub').textContent=`今月の入金 ${yen(month)}・貯金した配信 ${nStreams}回`;
+  const needN=items.filter(x=>x.need).length;
+  $('#bkSub').textContent=`今月の入金 ${yen(month)}・貯金した配信 ${nStreams}回`+(needN?`・金額が未入力 ${needN}件`:'');
   $('#bkGoalName').textContent=b.goalName?`目標：${b.goalName}`:'目標';
   const pct=b.goal>0?Math.max(0,Math.min(100,bal/b.goal*100)):0;
   $('#bkGoalPct').textContent=b.goal>0?`${Math.floor(pct)}%`:'';
@@ -1001,18 +1034,23 @@ function renderBank(){
   const ed=!!bankRef;
   $('#bkLedger').innerHTML=items.length?items.slice(0,300).map(x=>{
     const d=parseYmd(x.date);
-    const ctl=x.kind==='stream'&&b.mode==='watched'?`<label class="lx"><input type="checkbox" data-watch="${esc(x.id)}" ${x.counted?'checked':''} ${ed?'':'disabled'}>見た</label>`:
-      x.kind==='entry'&&ed?`<span class="lx"><button type="button" data-delentry="${esc(x.id)}" aria-label="この記録を削除">×</button></span>`:'<span class="lx"></span>';
-    return `<div class="lrow ${x.counted?'':'off'}"><span class="ld">${pad(d.getMonth()+1)}/${pad(d.getDate())} ${WD[d.getDay()]}</span><span class="ll">${esc(x.label)}<small>${esc(x.sub)}</small></span><span class="la ${x.amount<0?'minus':''}">${x.amount<0?'':'+'}${yen(x.amount)}</span>${ctl}</div>`;
+    const key=x.kind+':'+x.id,editing=ed&&ledgerEdit===key;
+    const watch=x.kind==='stream'&&b.mode==='watched'?`<label class="lx"><input type="checkbox" data-watch="${esc(x.id)}" ${x.counted?'checked':''} ${ed?'':'disabled'}>見た</label>`:'';
+    const pen=ed&&x.auto&&!editing?`<button type="button" class="amtbtn ${x.need?'need':''}" data-amtedit="${esc(key)}" aria-label="この記録の貯金額を変える">${x.need?'金額を入力':'✎'}</button>`:'';
+    const ctl=x.kind==='entry'?(ed?`<span class="lx"><button type="button" data-delentry="${esc(x.id)}" aria-label="この記録を削除">×</button></span>`:'<span class="lx"></span>'):`<span class="lx">${watch}${pen}</span>`;
+    const amt=editing?`<span class="la amtedit"><input type="number" id="amtInput" min="0" step="10" inputmode="numeric" value="${x.own?x.amount:''}" placeholder="${x.manual?'金額':'自動 '+x.amount}" aria-label="貯金額（円）"><button type="button" class="btn primary" data-amtsave="${esc(key)}">保存</button>${x.own?`<button type="button" class="btn ghost" data-amtclear="${esc(key)}">${x.manual?'未入力に戻す':'自動に戻す'}</button>`:''}<button type="button" class="btn ghost" data-amtcancel>やめる</button></span>`
+      :x.need?`<span class="la need">未入力</span>`:`<span class="la ${x.amount<0?'minus':''}">${x.amount<0?'':'+'}${yen(x.amount)}${x.own?'<small class="own">個別</small>':''}</span>`;
+    return `<div class="lrow ${x.counted?'':'off'} ${editing?'editing':''}"><span class="ld">${pad(d.getMonth()+1)}/${pad(d.getDate())} ${WD[d.getDay()]}</span><span class="ll">${esc(x.label)}<small>${esc(x.sub)}</small></span>${amt}${ctl}</div>`;
   }).join(''):`<div class="empty"><p>配信や歌みた・ライブを記録すると、ルールに沿って自動で貯金に入ります。</p></div>`;
   // form values (only when not editing)
   const rf=$('#bkRuleForm');
   if(!rf.contains(document.activeElement)){
     $('#bk_mode').value=b.mode;$('#bk_ps').value=b.perStream;$('#bk_ph').value=b.perHour;
-    for(const r of WORK_PRICE_ROWS)for(const k of r.keys){const el=document.getElementById('bk_w_'+k.replace(':','_'));if(el)el.value=workPrice(b,k.includes(':')?{type:r.type,length:k.split(':')[1]}:{type:r.type})}
+    for(const r of WORK_PRICE_ROWS){for(const k of r.keys){const el=document.getElementById('bk_w_'+k.replace(':','_'));if(el)el.value=workPrice(b,k.includes(':')?{type:r.type,length:k.split(':')[1]}:{type:r.type})}$('#bk_m_'+r.type).checked=!!(b.manual||{})[r.type]}
     $('#bk_since').value=b.since||'';$('#bk_goalName').value=b.goalName||'';$('#bk_goal').value=b.goal||'';
   }
   rf.querySelectorAll('input,select,button').forEach(el=>el.disabled=!ed);
+  syncManualInputs();
   $('#bkEntryForm').querySelectorAll('input,select,button').forEach(el=>el.disabled=!ed);
   if(!$('#bk_e_date').value)$('#bk_e_date').value=ymd(new Date());
   renderRules(items,ed);
@@ -1024,18 +1062,22 @@ function saveBank(patch){
   return p;
 }
 const numVal=(id,min=0)=>{const v=Math.round(Number($(id).value));return Number.isFinite(v)&&v>=min?v:null};
-$('#bk_wtable').innerHTML=`<span></span><span class="wcol">ロング</span><span class="wcol">ショート</span>`+WORK_PRICE_ROWS.map(r=>{
+$('#bk_wtable').innerHTML=`<span></span><span class="wcol">ロング</span><span class="wcol">ショート</span><span class="wcol">毎回入力</span>`+WORK_PRICE_ROWS.map(r=>{
   const t=typeOf(r.type),inp=k=>`<input type="number" id="bk_w_${k.replace(':','_')}" min="0" step="10" inputmode="numeric" aria-label="${esc(t.label)}${k.endsWith(':short')?' ショート':k.endsWith(':long')?' ロング':''}（円）">`;
-  return `<span class="wname">${esc(t.label)}</span>`+(r.keys.length===2?inp(r.keys[0])+inp(r.keys[1]):`<span class="wone">${inp(r.keys[0])}</span>`);
+  return `<span class="wname">${esc(t.label)}</span>`+(r.keys.length===2?inp(r.keys[0])+inp(r.keys[1]):`<span class="wone">${inp(r.keys[0])}</span>`)+
+    `<label class="wman"><input type="checkbox" id="bk_m_${r.type}" data-mantype="${r.type}" aria-label="${esc(t.label)}は毎回金額を入力する"></label>`;
 }).join('');
+function syncManualInputs(){for(const r of WORK_PRICE_ROWS){const m=$('#bk_m_'+r.type);for(const k of r.keys){const el=document.getElementById('bk_w_'+k.replace(':','_'));if(el){el.disabled=!bankRef||m.checked;el.classList.toggle('manual',m.checked)}}}}
+$('#bk_wtable').addEventListener('change',e=>{if(e.target.dataset.mantype)syncManualInputs()});
 $('#bkRuleForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!bankRef)return;
   const ps=numVal('#bk_ps'),ph=numVal('#bk_ph'),goal=$('#bk_goal').value===''?0:numVal('#bk_goal');
   const by={};let bad=false;
-  for(const r of WORK_PRICE_ROWS)for(const k of r.keys){const id='#bk_w_'+k.replace(':','_'),v=$(id).value===''?null:numVal(id);if(v==null)bad=true;else by[k]=v}
+  const manual={};
+  for(const r of WORK_PRICE_ROWS){if($('#bk_m_'+r.type).checked)manual[r.type]=true;for(const k of r.keys){const id='#bk_w_'+k.replace(':','_'),v=$(id).value===''?null:numVal(id);if(v==null){if(manual[r.type])by[k]=workPrice(cfg(),{type:r.type,length:k.split(':')[1]});else bad=true}else by[k]=v}}
   if(ps==null||ph==null||bad||goal==null){$('#bk_err').textContent='金額は0以上の数字で入れてください。';return}
   $('#bk_err').textContent='';
-  try{await saveBank({mode:$('#bk_mode').value,perStream:ps,perHour:ph,perWorkBy:by,since:$('#bk_since').value,goal,goalName:$('#bk_goalName').value.trim()});$('#bk_save').blur();toast('ルールを保存しました')}catch(_){}
+  try{await saveBank({mode:$('#bk_mode').value,perStream:ps,perHour:ph,perWorkBy:by,manual,since:$('#bk_since').value,goal,goalName:$('#bk_goalName').value.trim()});$('#bk_save').blur();toast('ルールを保存しました')}catch(_){}
 });
 $('#bkEntryForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!bankRef)return;
@@ -1049,7 +1091,29 @@ $('#bkLedger').addEventListener('change',e=>{
   const c=e.target.closest('[data-watch]');if(!c||!bankRef)return;
   saveBank({watched:{...cfg().watched,[c.dataset.watch]:c.checked}}).catch(()=>{});
 });
+let ledgerEdit=null;
+async function saveOwnAmount(key,val){
+  const i=key.indexOf(':'),kind=key.slice(0,i),id=key.slice(i+1),col=kind==='stream'?'streams':'works';
+  const rec=(kind==='stream'?streams:works).find(x=>x.id===id);if(!rec)return;
+  const {id:_,...rest}=rec;
+  try{await db.collection(col).doc(id).set({...rest,bankAmount:val});ledgerEdit=null;renderBank();toast(val===''?'自動の金額に戻しました':'貯金額を変えました')}
+  catch(err){toast(errMsg(err))}
+}
+$('#bkLedger').addEventListener('keydown',e=>{
+  if(e.target.id!=='amtInput')return;
+  if(e.key==='Enter'){e.preventDefault();$('#bkLedger [data-amtsave]').click()}
+  if(e.key==='Escape'){e.preventDefault();ledgerEdit=null;renderBank()}
+});
 $('#bkLedger').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-amtedit]');
+  if(ed){ledgerEdit=ed.dataset.amtedit;renderBank();const inp=$('#amtInput');if(inp){inp.focus();inp.select()}return}
+  if(e.target.closest('[data-amtcancel]')){ledgerEdit=null;renderBank();return}
+  const sv=e.target.closest('[data-amtsave]');
+  if(sv){const raw=$('#amtInput').value.trim();
+    if(raw===''){toast('金額を入れてください（自動に戻すときは「自動に戻す」）');return}
+    const v=Math.round(Number(raw));if(!Number.isFinite(v)||v<0){toast('0以上の数字で入れてください');return}
+    return saveOwnAmount(sv.dataset.amtsave,v)}
+  const cl=e.target.closest('[data-amtclear]');if(cl)return saveOwnAmount(cl.dataset.amtclear,'');
   const b=e.target.closest('[data-delentry]');if(!b||!bankRef)return;
   if(!b.dataset.armed){b.dataset.armed='1';b.textContent='削除？';return}
   saveBank({entries:(cfg().entries||[]).filter(x=>x.id!==b.dataset.delentry)}).then(()=>toast('削除しました')).catch(()=>{});
@@ -1484,6 +1548,7 @@ function openStream(s,preset){
   $('#s_thumbnote').textContent=canWrite&&!assets?'サムネ画像を追加できるのは、このアプリの編集者だけです。':'月間カレンダーの配信開始日に表示されます。';
   $('#gameList').innerHTML=[...new Set(streams.flatMap(x=>splitNames(x.game)))].map(g=>`<option value="${esc(g)}">`).join('');
   $('#s_url').value=v.url||'';$('#s_note').value=v.note||'';$('#s_event').value=v.event||'';$('#s_err').textContent='';showThumb();
+  $('#s_bank').value=hasOwnAmt(v)?v.bankAmount:'';sBankHint();
   lockForm($('#streamForm'),!canWrite);
   const del=$('#s_del');del.hidden=!(s&&canWrite);
   armDelete(del,async()=>{try{await db.collection('streams').doc(s.id).delete();$('#streamDlg').close();toast('削除しました')}catch(e){$('#s_err').textContent=errMsg(e)}});
@@ -1558,7 +1623,8 @@ $('#streamForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!db)return;
   const data={date:$('#s_date').value,start:$('#s_start').value,end:$('#s_end').value,category:$('#s_cat').value,
     title:$('#s_title').value.trim(),game:splitNames($('#s_game').value).join('、'),collab:splitNames($('#s_collab').value).join('、'),url:$('#s_url').value.trim(),note:$('#s_note').value.trim(),
-    durationMin:parseDur($('#s_dur').value)||'',thumb:pendingThumb.thumb,event:$('#s_event').value.trim()};
+    durationMin:parseDur($('#s_dur').value)||'',thumb:pendingThumb.thumb,event:$('#s_event').value.trim(),bankAmount:bankVal('#s_bank')};
+  if(data.bankAmount===null){$('#s_err').textContent='貯金額は0以上の数字で入れてください（空欄なら自動）。';return}
   Object.assign(data,fixBrk(data));
   if(thumbBusy)return;
   if(!valid(data)){$('#s_err').textContent='日付を入れてください。';return}
@@ -1581,19 +1647,36 @@ function openWork(w){
   $('#w_type').value=v.type||'cover';$('#w_date').value=v.date||'';$('#w_time').value=v.time||'';
   $('#w_title').value=v.title||'';$('#w_with').value=v.with||'';$('#w_url').value=v.url||'';$('#w_note').value=v.note||'';$('#w_event').value=v.event||'';$('#w_err').textContent='';
   $('#w_len').value=lenOf({...v,type:v.type||'cover'})||'long';showLen();
+  $('#w_bank').value=hasOwnAmt(v)?v.bankAmount:'';wBankHint();
   lockForm($('#workForm'),!canWrite);
   const del=$('#w_del');del.hidden=!(w&&canWrite);
   armDelete(del,async()=>{try{await db.collection('works').doc(w.id).delete();$('#workDlg').close();toast('削除しました')}catch(e){$('#w_err').textContent=errMsg(e)}});
   $('#workDlg').showModal();
 }
 function showLen(){$('#w_lenWrap').hidden=!VIDEO_TYPES.includes($('#w_type').value)}
+// 貯金額の欄：空欄なら自動。いまの入力内容での自動の金額を薄く見せる
+function sBankHint(){
+  const s={date:$('#s_date').value,start:$('#s_start').value,end:$('#s_end').value,category:$('#s_cat').value,title:$('#s_title').value,game:$('#s_game').value,collab:$('#s_collab').value,note:$('#s_note').value,durationMin:parseDur($('#s_dur').value)||''};
+  $('#s_bank').placeholder=`空欄なら自動（いまの内容で ${yen(autoStream(cfg(),s).amt)}）`;
+}
+function wBankHint(){
+  const w={type:$('#w_type').value,length:VIDEO_TYPES.includes($('#w_type').value)?$('#w_len').value:'',url:$('#w_url').value,title:$('#w_title').value,with:$('#w_with').value};
+  const b=cfg(),man=isManual(b,w);
+  $('#w_bankLabel').textContent=man?'貯金額（この種類は毎回入力）':'貯金額（この記録だけ変えるとき）';
+  $('#w_bank').placeholder=man?'金額を入れてください':`空欄なら自動（${yen(autoWork(b,w).amt)}）`;
+}
+$('#streamForm').addEventListener('input',e=>{if(e.target.id!=='s_bank')sBankHint()});
+$('#workForm').addEventListener('input',e=>{if(e.target.id!=='w_bank')wBankHint()});
+$('#workForm').addEventListener('change',e=>{if(e.target.id!=='w_bank')wBankHint()});
+const bankVal=id=>{const raw=$(id).value.trim();if(raw==='')return '';const v=Math.round(Number(raw));return Number.isFinite(v)&&v>=0?v:null};
 $('#w_type').addEventListener('change',showLen);
 $('#w_url').addEventListener('input',()=>{if(isShortsUrl($('#w_url').value))$('#w_len').value='short'});
 $('#workForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!db)return;
   const data={type:$('#w_type').value,date:$('#w_date').value,time:$('#w_time').value,title:$('#w_title').value.trim(),
     with:splitNames($('#w_with').value).join('、'),url:$('#w_url').value.trim(),note:$('#w_note').value.trim(),event:$('#w_event').value.trim(),
-    length:VIDEO_TYPES.includes($('#w_type').value)?$('#w_len').value:''};
+    length:VIDEO_TYPES.includes($('#w_type').value)?$('#w_len').value:'',bankAmount:bankVal('#w_bank')};
+  if(data.bankAmount===null){$('#w_err').textContent='貯金額は0以上の数字で入れてください（空欄なら自動）。';return}
   Object.assign(data,fixBrk(data));
   if(!parseYmd(data.date)){$('#w_err').textContent='日付を入れてください。';return}
   if(!data.title){$('#w_err').textContent='タイトル・曲名・公演名を入れてください。';return}
