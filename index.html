@@ -208,6 +208,14 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
 .tprev img{width:100%;height:100%;object-fit:cover;display:block}
 .thumbbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lthumb{width:64px;aspect-ratio:16/9;border-radius:4px;object-fit:cover;display:block;max-width:100%}
+/* 歌みた・ライブの金額表 */
+.wprice{display:grid;gap:4px}
+.wph{font-size:12px;color:var(--muted)}
+.wtable{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center}
+.wtable .wcol{font-size:11.5px;color:var(--muted);text-align:center}
+.wtable .wname{font-size:13px;min-width:0;overflow-wrap:anywhere}
+.wtable .wone{grid-column:span 2}
+.wtable input{border:1px solid var(--line);background:var(--sunk);border-radius:8px;padding:7px 9px;color:var(--ink);font-size:14px;width:100%;min-width:0}
 /* stats */
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;background:none;padding:7px 14px;font-weight:500;color:var(--muted)}
@@ -498,7 +506,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
             <label class="f full">貯金する配信<select id="bk_mode"><option value="all">すべての配信</option><option value="watched">見た配信だけ（記録でチェック）</option></select></label>
             <label class="f">1配信ごと（円）<input type="number" id="bk_ps" min="0" step="10" inputmode="numeric"></label>
             <label class="f">配信1時間ごと（円）<input type="number" id="bk_ph" min="0" step="10" inputmode="numeric"></label>
-            <label class="f">歌みた・ライブ1件（円）<input type="number" id="bk_pw" min="0" step="10" inputmode="numeric"></label>
+            <div class="full wprice"><span class="wph">歌みた・ライブ 1件ごと（円）</span><div id="bk_wtable" class="wtable"></div></div>
             <label class="f">開始日<input type="date" id="bk_since"></label>
             <label class="f">目標の名前<input type="text" id="bk_goalName" placeholder="例：ライブ遠征"></label>
             <label class="f">目標金額（円）<input type="number" id="bk_goal" min="0" step="1000" inputmode="numeric"></label>
@@ -586,6 +594,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
     <h2 id="workDlgTitle">歌みた・ライブを追加</h2>
     <div class="fgrid">
       <label class="f">種類<select id="w_type"></select></label>
+      <label class="f" id="w_lenWrap">動画の長さ<select id="w_len"><option value="long">ロング動画</option><option value="short">ショート動画</option></select></label>
       <label class="f">日付<input type="date" id="w_date" required></label>
       <label class="f">時刻（任意）<input type="time" id="w_time"></label>
       <label class="f full">タイトル・曲名・公演名<input type="text" id="w_title"></label>
@@ -658,6 +667,13 @@ const CATS=[{id:'talk',label:'雑談'},{id:'game',label:'ゲーム'},{id:'song',
 const TYPES=[{id:'cover',label:'歌ってみた',short:'歌みた'},{id:'original',label:'オリジナル曲',short:'オリ曲'},{id:'dance',label:'踊ってみた',short:'踊みた'},{id:'live',label:'ライブ出演',short:'LIVE'},{id:'event',label:'イベント・メディア',short:'出演'}];
 const catOf=id=>CATS.find(c=>c.id===id)||CATS[4];
 const typeOf=id=>TYPES.find(t=>t.id===id)||TYPES.find(t=>t.id==='event');
+// 動画の作品（歌ってみた・オリジナル曲・踊ってみた）はロング／ショートを持つ。未設定なら URL の /shorts/ で判断し、なければロング
+const VIDEO_TYPES=['cover','original','dance'];
+const isVideo=w=>VIDEO_TYPES.includes(w&&w.type);
+const isShortsUrl=u=>/youtube\.com\/shorts\//i.test(String(u||''));
+const lenOf=w=>!isVideo(w)?'':(w.length==='short'||w.length==='long')?w.length:isShortsUrl(w.url)?'short':'long';
+const workLabel=w=>typeOf(w.type).label+(lenOf(w)==='short'?'（ショート）':lenOf(w)==='long'?'（ロング）':'');
+const workKey=w=>isVideo(w)?`${w.type}:${lenOf(w)}`:(TYPES.some(t=>t.id===w.type)?w.type:'event');
 const WD=['日','月','火','水','木','金','土'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -878,7 +894,7 @@ function renderWorks(){
     const y=w.date.slice(0,4);if(y!==yr){yr=y;h+=`<div class="yearhead">${y}</div>`}
     const d=parseYmd(w.date),t=typeOf(w.type),ws=splitNames(w.with);
     const col=w.type==='cover'?'song':w.type==='original'?'other':w.type==='dance'?'game':w.type==='live'?'plan':'talk';
-    h+=`<button type="button" class="row" data-work="${esc(w.id)}"><span class="date">${w.date.replace(/-/g,'.')}<small>${WD[d.getDay()]}</small></span><span class="time">${esc(w.time||'')}</span><span class="title">${esc(w.title||t.label)}${ws.length?`<span class="sub">with ${esc(ws.join('、'))}</span>`:''}${w.note?`<span class="sub">${esc(w.note)}</span>`:''}</span><span class="chip" style="--c:var(--c-${col})">${t.label}</span></button>`;
+    h+=`<button type="button" class="row" data-work="${esc(w.id)}"><span class="date">${w.date.replace(/-/g,'.')}<small>${WD[d.getDay()]}</small></span><span class="time">${esc(w.time||'')}</span><span class="title">${esc(w.title||t.label)}${ws.length?`<span class="sub">with ${esc(ws.join('、'))}</span>`:''}${w.note?`<span class="sub">${esc(w.note)}</span>`:''}</span><span class="chip" style="--c:var(--c-${col})">${esc(workLabel(w))}</span></button>`;
   }
   $('#workRows').innerHTML=h||(works.length?emptyBlock('この種類の記録はありません','別の種類を選んでください。'):emptyBlock('歌ってみた・ライブ出演の記録はまだありません','投稿日や出演日を入れると、週間タイムラインの日付の上にも表示されます。','<button class="btn primary" type="button" data-add="work">最初の記録を追加</button>'));
 }
@@ -888,7 +904,10 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(
 
 // ---------- 配信貯金 ----------
 let bank=null,bankRef=null,bankLoaded=false,bankChain=Promise.resolve();
-const BANK_DEFAULT={mode:'all',perStream:100,perHour:100,perWork:500,since:'',goal:30000,goalName:'',watched:{},entries:[]};
+const BANK_DEFAULT={mode:'all',perStream:100,perHour:100,perWork:500,perWorkBy:{},since:'',goal:30000,goalName:'',watched:{},entries:[]};
+// 歌みた・ライブの金額の欄。perWorkBy に無い欄は、以前の「歌みた・ライブ1件」(perWork) の金額を使う
+const WORK_PRICE_ROWS=[...VIDEO_TYPES.map(t=>({type:t,keys:[`${t}:long`,`${t}:short`]})),...TYPES.filter(t=>!VIDEO_TYPES.includes(t.id)).map(t=>({type:t.id,keys:[t.id]}))];
+const workPrice=(b,w)=>{const v=(b.perWorkBy||{})[workKey(w)];return Number.isFinite(+v)&&v!==''&&v!=null?+v:b.perWork};
 const yen=n=>(n<0?'−':'')+'¥'+Math.abs(Math.round(n)).toLocaleString('ja-JP');
 const cfg=()=>({...BANK_DEFAULT,...(bank||{})});
 // 追加ルール：条件に合う配信・歌みた／ライブに上乗せする
@@ -902,6 +921,7 @@ const RULE_KINDS=[
   {id:'time',label:'開始時刻が○時〜○時の間',target:'stream',val:'time'},
   {id:'weekend',label:'土日の配信',target:'stream',val:'none'},
   {id:'worktype',label:'歌みた・ライブの種類が○○',target:'work',val:'type'},
+  {id:'worklen',label:'ショート動画／ロング動画',target:'work',val:'len'},
 ];
 const kindOf=id=>RULE_KINDS.find(k=>k.id===id)||RULE_KINDS[0];
 function ruleMatch(r,x,isWork){
@@ -917,6 +937,7 @@ function ruleMatch(r,x,isWork){
     case 'time':{const m=toMin(x.start),a=toMin(r.from),z=toMin(r.to);if(m==null||a==null||z==null||a===z)return false;return a<z?(m>=a&&m<z):(m>=a||m<z)}
     case 'weekend':{const d=parseYmd(x.date);return !!d&&(d.getDay()===0||d.getDay()===6)}
     case 'worktype':return x.type===r.value;
+    case 'worklen':return lenOf(x)===(r.value||'short');
   }
   return false;
 }
@@ -932,6 +953,7 @@ function ruleDesc(r){
     case 'time':return `${r.from}〜${r.to}開始の配信`;
     case 'weekend':return '土日の配信';
     case 'worktype':return typeOf(r.value).label;
+    case 'worklen':return (r.value==='long'?'ロング':'ショート')+'動画';
   }
   return '';
 }
@@ -949,10 +971,10 @@ function bankItems(){
   }
   for(const w of works){
     if(!parseYmd(w.date)||(b.since&&w.date<b.since))continue;
-    const base=b.perWork,hits=rules.filter(r=>ruleMatch(r,w,true)).map(r=>({r,a:r.amount})).filter(h=>h.a);
+    const base=workPrice(b,w),hits=rules.filter(r=>ruleMatch(r,w,true)).map(r=>({r,a:r.amount})).filter(h=>h.a);
     const amt=base+hits.reduce((a,h)=>a+h.a,0);
     if(!amt)continue;
-    items.push({kind:'work',auto:true,id:w.id,date:w.date,sort:w.date+(w.time||'99'),label:w.title||typeOf(w.type).label,sub:typeOf(w.type).label+extra(base,hits),amount:amt,counted:true,hits:hits.map(h=>h.r.id)});
+    items.push({kind:'work',auto:true,id:w.id,date:w.date,sort:w.date+(w.time||'99'),label:w.title||typeOf(w.type).label,sub:workLabel(w)+extra(base,hits),amount:amt,counted:true,hits:hits.map(h=>h.r.id)});
   }
   for(const e of (b.entries||[])){
     if(!parseYmd(e.date))continue;
@@ -986,7 +1008,8 @@ function renderBank(){
   // form values (only when not editing)
   const rf=$('#bkRuleForm');
   if(!rf.contains(document.activeElement)){
-    $('#bk_mode').value=b.mode;$('#bk_ps').value=b.perStream;$('#bk_ph').value=b.perHour;$('#bk_pw').value=b.perWork;
+    $('#bk_mode').value=b.mode;$('#bk_ps').value=b.perStream;$('#bk_ph').value=b.perHour;
+    for(const r of WORK_PRICE_ROWS)for(const k of r.keys){const el=document.getElementById('bk_w_'+k.replace(':','_'));if(el)el.value=workPrice(b,k.includes(':')?{type:r.type,length:k.split(':')[1]}:{type:r.type})}
     $('#bk_since').value=b.since||'';$('#bk_goalName').value=b.goalName||'';$('#bk_goal').value=b.goal||'';
   }
   rf.querySelectorAll('input,select,button').forEach(el=>el.disabled=!ed);
@@ -1001,12 +1024,18 @@ function saveBank(patch){
   return p;
 }
 const numVal=(id,min=0)=>{const v=Math.round(Number($(id).value));return Number.isFinite(v)&&v>=min?v:null};
+$('#bk_wtable').innerHTML=`<span></span><span class="wcol">ロング</span><span class="wcol">ショート</span>`+WORK_PRICE_ROWS.map(r=>{
+  const t=typeOf(r.type),inp=k=>`<input type="number" id="bk_w_${k.replace(':','_')}" min="0" step="10" inputmode="numeric" aria-label="${esc(t.label)}${k.endsWith(':short')?' ショート':k.endsWith(':long')?' ロング':''}（円）">`;
+  return `<span class="wname">${esc(t.label)}</span>`+(r.keys.length===2?inp(r.keys[0])+inp(r.keys[1]):`<span class="wone">${inp(r.keys[0])}</span>`);
+}).join('');
 $('#bkRuleForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!bankRef)return;
-  const ps=numVal('#bk_ps'),ph=numVal('#bk_ph'),pw=numVal('#bk_pw'),goal=$('#bk_goal').value===''?0:numVal('#bk_goal');
-  if(ps==null||ph==null||pw==null||goal==null){$('#bk_err').textContent='金額は0以上の数字で入れてください。';return}
+  const ps=numVal('#bk_ps'),ph=numVal('#bk_ph'),goal=$('#bk_goal').value===''?0:numVal('#bk_goal');
+  const by={};let bad=false;
+  for(const r of WORK_PRICE_ROWS)for(const k of r.keys){const id='#bk_w_'+k.replace(':','_'),v=$(id).value===''?null:numVal(id);if(v==null)bad=true;else by[k]=v}
+  if(ps==null||ph==null||bad||goal==null){$('#bk_err').textContent='金額は0以上の数字で入れてください。';return}
   $('#bk_err').textContent='';
-  try{await saveBank({mode:$('#bk_mode').value,perStream:ps,perHour:ph,perWork:pw,since:$('#bk_since').value,goal,goalName:$('#bk_goalName').value.trim()});$('#bk_save').blur();toast('ルールを保存しました')}catch(_){}
+  try{await saveBank({mode:$('#bk_mode').value,perStream:ps,perHour:ph,perWorkBy:by,since:$('#bk_since').value,goal,goalName:$('#bk_goalName').value.trim()});$('#bk_save').blur();toast('ルールを保存しました')}catch(_){}
 });
 $('#bkEntryForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!bankRef)return;
@@ -1246,7 +1275,7 @@ function renderEventDetail(){
     }
     const w=i.o,t=typeOf(w.type),u=safeUrl(w.url),nm=splitNames(w.with);
     return `<div class="arow"><button type="button" class="athb" data-work="${esc(w.id)}" style="--c:var(--c-song)"><span>${esc(t.short)}</span></button>
-      <div class="ainfo"><button type="button" class="at" data-work="${esc(w.id)}">${esc(w.title||t.label)}</button><span class="sub num">${dl} ${esc(w.time||'')} ${t.label}</span>${nm.length?`<span class="sub">with ${esc(nm.join('、'))}</span>`:''}</div>
+      <div class="ainfo"><button type="button" class="at" data-work="${esc(w.id)}">${esc(w.title||t.label)}</button><span class="sub num">${dl} ${esc(w.time||'')} ${esc(workLabel(w))}</span>${nm.length?`<span class="sub">with ${esc(nm.join('、'))}</span>`:''}</div>
       ${u?`<a class="btn alink" href="${esc(u)}" target="_blank" rel="noopener">▶ 見る</a>`:'<span class="sub">URLなし</span>'}</div>`;
   };
   const dis=canWrite?'':'disabled';
@@ -1372,6 +1401,7 @@ $('#bx_kind').innerHTML=`<optgroup label="配信">${RULE_KINDS.filter(k=>k.targe
 function drawRuleVal(r){
   const k=kindOf($('#bx_kind').value),box=$('#bx_val');r=r||{};
   if(k.val==='cat')box.innerHTML=`<label class="f">配信内容<select id="bx_v">${CATS.map(c=>`<option value="${c.id}">${c.label}</option>`).join('')}</select></label>`;
+  else if(k.val==='len')box.innerHTML=`<label class="f">動画の長さ<select id="bx_v"><option value="short">ショート動画</option><option value="long">ロング動画</option></select></label>`;
   else if(k.val==='type')box.innerHTML=`<label class="f">種類<select id="bx_v">${TYPES.map(t=>`<option value="${t.id}">${t.label}</option>`).join('')}</select></label>`;
   else if(k.val==='text')box.innerHTML=`<label class="f">${k.vl}<input type="text" id="bx_v" placeholder="${esc(k.ph)}"></label>`;
   else if(k.val==='num')box.innerHTML=`<label class="f">${k.vl}<input type="number" id="bx_v" min="0.5" step="0.5" inputmode="decimal" placeholder="${esc(k.ph)}"></label>`;
@@ -1401,7 +1431,7 @@ $('#bkXForm').addEventListener('submit',async e=>{
   const kind=$('#bx_kind').value,k=kindOf(kind),err=$('#bx_err');
   const amt=numVal('#bx_amt',1);
   const r={id:editingRule||newId(),kind,amount:amt,unit:k.target==='work'?'each':$('#bx_unit').value,name:$('#bx_name').value.trim(),on:true};
-  if(k.val==='cat'||k.val==='type')r.value=$('#bx_v').value;
+  if(k.val==='cat'||k.val==='type'||k.val==='len')r.value=$('#bx_v').value;
   if(k.val==='text'){r.value=$('#bx_v').value.trim();if(!r.value){err.textContent='条件の言葉・名前を入れてください。';return}}
   if(k.val==='num'){const h=Number($('#bx_v').value);if(!(h>0)){err.textContent='何時間以上かを数字で入れてください。';return}r.value=h}
   if(k.val==='time'){r.from=$('#bx_from').value;r.to=$('#bx_to').value;if(!r.from||!r.to||r.from===r.to){err.textContent='開始と終了に、違う時刻を入れてください。';return}}
@@ -1550,15 +1580,20 @@ function openWork(w){
   $('#workDlgTitle').textContent=w?(canWrite?'記録を編集':'記録の詳細'):'歌みた・ライブを追加';
   $('#w_type').value=v.type||'cover';$('#w_date').value=v.date||'';$('#w_time').value=v.time||'';
   $('#w_title').value=v.title||'';$('#w_with').value=v.with||'';$('#w_url').value=v.url||'';$('#w_note').value=v.note||'';$('#w_event').value=v.event||'';$('#w_err').textContent='';
+  $('#w_len').value=lenOf({...v,type:v.type||'cover'})||'long';showLen();
   lockForm($('#workForm'),!canWrite);
   const del=$('#w_del');del.hidden=!(w&&canWrite);
   armDelete(del,async()=>{try{await db.collection('works').doc(w.id).delete();$('#workDlg').close();toast('削除しました')}catch(e){$('#w_err').textContent=errMsg(e)}});
   $('#workDlg').showModal();
 }
+function showLen(){$('#w_lenWrap').hidden=!VIDEO_TYPES.includes($('#w_type').value)}
+$('#w_type').addEventListener('change',showLen);
+$('#w_url').addEventListener('input',()=>{if(isShortsUrl($('#w_url').value))$('#w_len').value='short'});
 $('#workForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!db)return;
   const data={type:$('#w_type').value,date:$('#w_date').value,time:$('#w_time').value,title:$('#w_title').value.trim(),
-    with:splitNames($('#w_with').value).join('、'),url:$('#w_url').value.trim(),note:$('#w_note').value.trim(),event:$('#w_event').value.trim()};
+    with:splitNames($('#w_with').value).join('、'),url:$('#w_url').value.trim(),note:$('#w_note').value.trim(),event:$('#w_event').value.trim(),
+    length:VIDEO_TYPES.includes($('#w_type').value)?$('#w_len').value:''};
   Object.assign(data,fixBrk(data));
   if(!parseYmd(data.date)){$('#w_err').textContent='日付を入れてください。';return}
   if(!data.title){$('#w_err').textContent='タイトル・曲名・公演名を入れてください。';return}
