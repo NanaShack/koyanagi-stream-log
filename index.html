@@ -223,6 +223,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
 .nfbox{display:grid;gap:6px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--sunk)}
 .nfbox .hint{margin:0}
 .nfbox .hint:empty{display:none}
+.ofhint a{margin-left:6px;white-space:nowrap}
 .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;cursor:pointer;width:fit-content}
 .chk input{width:17px;height:17px;accent-color:var(--accent)}
 .nfdetail{display:grid;gap:8px;padding-top:4px}
@@ -584,6 +585,8 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
           <label class="f">枠主（配信したチャンネル）<input type="text" id="s_hostname" placeholder="例：〇〇ch"></label>
           <label class="chk"><input type="checkbox" id="s_partial"> 途中から・途中までの参加</label>
           <div id="s_partbox" hidden>
+            <div class="timepair"><label class="f">アーカイブ再生位置<input type="text" id="s_ofrom" inputmode="numeric" placeholder="例 1:23:00"></label><span>〜</span><label class="f">（まで）<input type="text" id="s_oto" inputmode="numeric" placeholder="例 2:38:00"></label></div>
+            <p class="hint ofhint">再生位置を入れると、参加した時刻は自動で計算します（時刻を直接入れてもOK）。<a id="s_ojump" href="#" target="_blank" rel="noopener" hidden>この位置からアーカイブを開く ↗</a></p>
             <div class="timepair"><label class="f">参加した時間（から）<input type="time" id="s_pfrom"></label><span>〜</span><label class="f">（まで）<input type="time" id="s_pto"></label></div>
             <p class="hint" id="s_parthint"></p>
           </div>
@@ -920,7 +923,7 @@ function renderList(){
   $('#listCount').textContent=streams.length?`${rows.length}件・合計${fmtDur(tot)}`:'';
   $('#streamRows').innerHTML=rows.length?rows.map(s=>{
     const d=parseYmd(s.date),c=catOf(s.category),names=splitNames(s.collab);
-    return `<button type="button" class="row" data-stream="${esc(s.id)}"><span class="date">${s.date.replace(/-/g,'.')}<small>${WD[d.getDay()]}</small></span><span class="time">${esc(timeLabel(s))}・${durLabel(s)}</span><span class="title">${esc(s.title||c.label)}${s.game?`<span class="sub">🎮 ${esc(s.game)}</span>`:''}${names.length?`<span class="sub">with ${esc(names.join('、'))}</span>`:''}</span><span class="chip" style="--c:var(--c-${c.id})">${c.label}</span></button>`;
+    return `<button type="button" class="row" data-stream="${esc(s.id)}"><span class="date">${s.date.replace(/-/g,'.')}<small>${WD[d.getDay()]}</small></span><span class="time">${esc(timeLabel(s))}・${durLabel(s)}</span><span class="title">${esc(s.title||c.label)}${s.game?`<span class="sub">🎮 ${esc(s.game)}</span>`:''}${names.length?`<span class="sub">with ${esc(names.join('、'))}</span>`:''}${s.partial&&s.partFrom?`<span class="sub">▶ アーカイブ ${esc(s.partFrom)}〜${esc(s.partTo||'')} に参加</span>`:''}</span><span class="chip" style="--c:var(--c-${c.id})">${c.label}</span></button>`;
   }).join(''):(streams.length?emptyBlock('条件に合う配信がありません','検索語や絞り込みを変えてみてください。'):emptyBlock('配信の記録はまだありません','日付・開始と終了の時刻・内容・コラボ相手を入れると、週間タイムラインに時間帯の帯として並びます。','<button class="btn primary" type="button" data-add="stream">最初の配信を追加</button>'));
 }
 ['#q','#catFilter','#collabFilter'].forEach(s=>$(s).addEventListener('input',renderList));
@@ -1578,7 +1581,9 @@ function openStream(s,preset){
     $('#s_date').value=v.frameDate||v.date||'';$('#s_start').value=v.frameStart||'';$('#s_end').value=v.frameEnd||'';
     const fd=+v.frameDur||0;$('#s_dur').value=fd?fmtHM(fd):'';updateCalc();
     $('#s_pfrom').value=v.start||'';$('#s_pto').value=v.end||'';
-  }else{$('#s_pfrom').value='';$('#s_pto').value=''}
+    $('#s_ofrom').value=v.partFrom||'';$('#s_oto').value=v.partTo||'';if(!v.partFrom)clockToOff();
+  }else{$('#s_pfrom').value='';$('#s_pto').value='';$('#s_ofrom').value='';$('#s_oto').value=''}
+  ojump();
   syncNoFrame();
   lockForm($('#streamForm'),!canWrite);
   const del=$('#s_del');del.hidden=!(s&&canWrite);
@@ -1618,6 +1623,40 @@ function setNoFrame(on,host){
   if(was!==on)$('#s_title').value=withNoFrame($('#s_title').value,on);
   syncNoFrame();
 }
+// アーカイブの再生位置（秒）⇔ 文字列。「1:23:00」「83:00」「83」(分)「1時間23分」を受け付ける
+function parseOff(str){
+  const t=String(str||'').trim().replace(/[０-９：]/g,c=>c==='：'?':':String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  if(!t)return null;let m;
+  if((m=/^(\d+):(\d{1,2}):(\d{1,2})$/.exec(t)))return (+m[1])*3600+(+m[2])*60+(+m[3]);
+  if((m=/^(\d+):(\d{1,2})$/.exec(t)))return (+m[1])*60+(+m[2]);
+  if(/^\d+$/.test(t))return (+t)*60;
+  if((m=/^(?:(\d+)\s*時間)?\s*(?:(\d+)\s*分)?\s*(?:(\d+)\s*秒)?$/.exec(t))&&(m[1]||m[2]||m[3]))return (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0);
+  return NaN;
+}
+const fmtOff=s=>`${Math.floor(s/3600)}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`;
+const minToHHMM=m=>{m=((Math.round(m)%1440)+1440)%1440;return `${pad(Math.floor(m/60))}:${pad(m%60)}`};
+function ytAt(u,sec){
+  if(!u||sec==null||isNaN(sec))return '';
+  try{const x=new URL(u);x.searchParams.delete('t');x.searchParams.set('t',sec+'s');return x.href}catch(e){return ''}
+}
+// 位置 → 時刻
+function offToClock(){
+  const fs=toMin($('#s_start').value);if(fs==null)return;
+  [['#s_ofrom','#s_pfrom'],['#s_oto','#s_pto']].forEach(([o,c])=>{const s=parseOff($(o).value);if(s!=null&&!isNaN(s))$(c).value=minToHHMM(fs+Math.floor(s/60))});
+}
+// 時刻 → 位置（位置の欄が空か、時刻を直接変えたとき）
+function clockToOff(only){
+  const fs=toMin($('#s_start').value);if(fs==null)return;
+  [['#s_ofrom','#s_pfrom'],['#s_oto','#s_pto']].forEach(([o,c])=>{if(only&&only!==c)return;const m=toMin($(c).value);if(m==null)return;let d=m-fs;if(d<0)d+=1440;$(o).value=fmtOff(d*60)});
+}
+function ojump(){
+  const a=$('#s_ojump'),s=parseOff($('#s_ofrom').value),h=ytAt($('#s_url').value.trim(),s);
+  a.hidden=!h;if(h)a.href=h;
+}
+['#s_ofrom','#s_oto'].forEach(id=>$(id).addEventListener('input',()=>{offToClock();partHint();ojump()}));
+['#s_pfrom','#s_pto'].forEach(id=>$(id).addEventListener('input',()=>{clockToOff(id);ojump()}));
+$('#s_start').addEventListener('input',()=>{offToClock();partHint()});
+$('#s_url').addEventListener('input',ojump);
 function partHint(){
   const el=$('#s_parthint');if(!el)return;
   const a=toMin($('#s_pfrom').value),z=toMin($('#s_pto').value);
@@ -1631,7 +1670,7 @@ $('#s_noframe').addEventListener('change',e=>{$('#s_title').value=withNoFrame($(
 $('#s_nftitle').addEventListener('click',()=>{$('#s_title').value=withNoFrame($('#s_title').value,!hasNoFrameWord());syncNfTitle()});
 $('#s_title').addEventListener('input',()=>syncNfTitle());
 $('#s_partial').addEventListener('change',e=>{
-  if(e.target.checked&&!$('#s_pfrom').value){$('#s_pfrom').value=$('#s_start').value;$('#s_pto').value=$('#s_end').value}
+  if(e.target.checked&&!$('#s_pfrom').value){$('#s_pfrom').value=$('#s_start').value;$('#s_pto').value=$('#s_end').value;clockToOff();ojump()}
   syncNoFrame();
 });
 ['#s_pfrom','#s_pto','#s_start','#s_end'].forEach(id=>$(id).addEventListener('input',partHint));
@@ -1719,8 +1758,12 @@ $('#streamForm').addEventListener('submit',async e=>{
   data.noFrame=$('#s_noframe').checked;data.host=data.noFrame?$('#s_hostname').value.trim():'';
   if(!data.noFrame)data.title=withNoFrame(data.title,false); // 枠なしのときは入力どおり（手で消した文言は戻さない）
   data.partial=data.noFrame&&$('#s_partial').checked;
-  Object.assign(data,{frameDate:'',frameStart:'',frameEnd:'',frameDur:''});
+  Object.assign(data,{frameDate:'',frameStart:'',frameEnd:'',frameDur:'',partFrom:'',partTo:''});
   if(data.partial){
+    const of=parseOff($('#s_ofrom').value),ot=parseOff($('#s_oto').value);
+    if(Number.isNaN(of)||Number.isNaN(ot)){$('#s_err').textContent='アーカイブの位置は「1:23:00」「83:00」のように入れてください。';return}
+    if(of!=null&&ot!=null&&ot<=of){$('#s_err').textContent='アーカイブの位置は「から」より「まで」をあとにしてください。';return}
+    if(of!=null)data.partFrom=fmtOff(of);if(ot!=null)data.partTo=fmtOff(ot);
     const pf=$('#s_pfrom').value,pt=$('#s_pto').value;
     if(!valid(data)){$('#s_err').textContent='日付を入れてください。';return}
     if(!pf||!pt||pf===pt){$('#s_err').textContent='参加した時間（から・まで）を入れてください。';return}
