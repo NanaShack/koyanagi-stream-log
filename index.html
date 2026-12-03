@@ -219,6 +219,14 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
 .wtable .wname{font-size:13px;min-width:0;overflow-wrap:anywhere}
 .wtable .wone{grid-column:span 2}
 .wtable input{border:1px solid var(--line);background:var(--sunk);border-radius:8px;padding:7px 9px;color:var(--ink);font-size:14px;width:100%;min-width:0}
+/* 枠なし・途中参加 */
+.nfbox{display:grid;gap:6px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--sunk)}
+.nfbox .hint{margin:0}
+.nfbox .hint:empty{display:none}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;cursor:pointer;width:fit-content}
+.chk input{width:17px;height:17px;accent-color:var(--accent)}
+.nfdetail{display:grid;gap:8px;padding-top:4px}
+.nfdetail label.f input{background:var(--surface)}
 /* stats */
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;background:none;padding:7px 14px;font-weight:500;color:var(--muted)}
@@ -565,6 +573,18 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
     <h2 id="streamDlgTitle">配信を追加</h2>
     <div class="fgrid">
       <div class="full urlrow"><label class="f">アーカイブURL<input type="url" id="s_url" placeholder="YouTubeのURLを貼ると時刻を自動で入れます"></label><button type="button" class="btn" id="s_fetch">URLから取得</button></div>
+      <div class="full nfbox">
+        <label class="chk"><input type="checkbox" id="s_noframe"> 枠なし（ほかの人の枠に参加）</label>
+        <p class="hint" id="s_nfnote" aria-live="polite"></p>
+        <div id="s_nfdetail" class="nfdetail" hidden>
+          <label class="f">枠主（配信したチャンネル）<input type="text" id="s_hostname" placeholder="例：〇〇ch"></label>
+          <label class="chk"><input type="checkbox" id="s_partial"> 途中から・途中までの参加</label>
+          <div id="s_partbox" hidden>
+            <div class="timepair"><label class="f">参加した時間（から）<input type="time" id="s_pfrom"></label><span>〜</span><label class="f">（まで）<input type="time" id="s_pto"></label></div>
+            <p class="hint" id="s_parthint"></p>
+          </div>
+        </div>
+      </div>
       <label class="f">日付（開始日）<input type="date" id="s_date" required></label>
       <label class="f">開始<input type="time" id="s_start"></label>
       <label class="f">終了<input type="time" id="s_end"></label>
@@ -1549,30 +1569,90 @@ function openStream(s,preset){
   $('#gameList').innerHTML=[...new Set(streams.flatMap(x=>splitNames(x.game)))].map(g=>`<option value="${esc(g)}">`).join('');
   $('#s_url').value=v.url||'';$('#s_note').value=v.note||'';$('#s_event').value=v.event||'';$('#s_err').textContent='';showThumb();
   $('#s_bank').value=hasOwnAmt(v)?v.bankAmount:'';sBankHint();
+  $('#s_noframe').checked=!!v.noFrame;$('#s_hostname').value=v.host||'';$('#s_partial').checked=!!(v.noFrame&&v.partial);$('#s_nfnote').textContent='';
+  if(v.noFrame&&v.partial){
+    $('#s_date').value=v.frameDate||v.date||'';$('#s_start').value=v.frameStart||'';$('#s_end').value=v.frameEnd||'';
+    const fd=+v.frameDur||0;$('#s_dur').value=fd?fmtHM(fd):'';updateCalc();
+    $('#s_pfrom').value=v.start||'';$('#s_pto').value=v.end||'';
+  }else{$('#s_pfrom').value='';$('#s_pto').value=''}
+  syncNoFrame();
   lockForm($('#streamForm'),!canWrite);
   const del=$('#s_del');del.hidden=!(s&&canWrite);
   armDelete(del,async()=>{try{await db.collection('streams').doc(s.id).delete();$('#streamDlg').close();toast('削除しました')}catch(e){$('#s_err').textContent=errMsg(e)}});
   $('#streamDlg').showModal();
 }
 let pendingThumb={thumb:'',thumbId:''},thumbBusy=false;
-function showThumb(){const src=pendingThumb.thumb||ytThumb($('#s_url').value);$('#s_tprev').innerHTML=src?`<img src="${esc(src)}" alt="サムネ" onerror="this.parentNode.textContent='サムネなし'">`:'サムネなし';$('#s_thumbclear').hidden=!pendingThumb.thumb}
+function showThumb(){const src=pendingThumb.thumb||ytThumb($('#s_url').value);$('#s_tprev').innerHTML=src?`<img src="${esc(src)}" alt="サムネ" onerror="if(this.parentNode)this.parentNode.textContent='サムネなし'">`:'サムネなし';$('#s_thumbclear').hidden=!pendingThumb.thumb}
 $('#s_url').addEventListener('input',()=>showThumb());
+// ---------- 枠なし（ほかの人の枠に参加）・途中参加 ----------
+// URL の動画のチャンネルを YouTube の oEmbed（ブラウザから直接読める公開情報）で調べ、本人のチャンネルでなければ「枠なし」にする
+const NOFRAME='（枠なし）';
+const withNoFrame=(t,on)=>{t=String(t||'').replace(/^\s*[（(]枠なし[）)]\s*/,'');return on?NOFRAME+t:t};
+const titleBlank=()=>!withNoFrame($('#s_title').value,false).trim(); // 「（枠なし）」だけなら空とみなす
+const ytHandle=u=>{const m=/youtube\.com\/(@[^/?#]+)/i.exec(u||'');return m?decodeURIComponent(m[1]).toLowerCase():''};
+async function ytOwner(u){
+  const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u));
+  if(!r.ok)throw new Error('oembed');
+  const j=await r.json();
+  return {author:String(j.author_name||''),handle:ytHandle(j.author_url),title:String(j.title||'')};
+}
+function isOwnChannel(o){
+  const ch=String(store.profile&&store.profile.channel||'').trim().toLowerCase();
+  if(ch&&o.handle)return o.handle===(ch.startsWith('@')?ch:'@'+ch);
+  const n=KW(profName());if(!n)return null; // 配信者の名前が未設定だと判断できない
+  return KW(o.author).includes(n);
+}
+function syncNoFrame(){
+  const on=$('#s_noframe').checked;
+  $('#s_nfdetail').hidden=!on;$('#s_partbox').hidden=!(on&&$('#s_partial').checked);partHint();
+}
+function setNoFrame(on,host){
+  $('#s_noframe').checked=on;if(host!=null&&!$('#s_hostname').value.trim())$('#s_hostname').value=host;
+  $('#s_title').value=withNoFrame($('#s_title').value,on);syncNoFrame();
+}
+function partHint(){
+  const el=$('#s_parthint');if(!el)return;
+  const a=toMin($('#s_pfrom').value),z=toMin($('#s_pto').value);
+  const fs=$('#s_start').value,fe=$('#s_end').value;
+  let t=fs?`配信全体は上の開始〜終了（${fs}〜${fe||'?'}）です。`:'';
+  if(a!=null&&z!=null&&a!==z){let d=z-a;if(d<=0)d+=1440;t+=`配信時間・貯金・グラフには、参加した ${fmtDur(d)} だけを数えます。`}
+  else t+='参加した時間を入れると、配信時間・貯金・グラフにはその時間だけを数えます。';
+  el.textContent=t;
+}
+$('#s_noframe').addEventListener('change',e=>{setNoFrame(e.target.checked);$('#s_nfnote').textContent=''});
+$('#s_partial').addEventListener('change',e=>{
+  if(e.target.checked&&!$('#s_pfrom').value){$('#s_pfrom').value=$('#s_start').value;$('#s_pto').value=$('#s_end').value}
+  syncNoFrame();
+});
+['#s_pfrom','#s_pto','#s_start','#s_end'].forEach(id=>$(id).addEventListener('input',partHint));
+function checkChannel(u){
+  const note=$('#s_nfnote');
+  ytOwner(u).then(o=>{
+    if($('#s_url').value.trim()!==u)return; // 取得中に URL が変わった
+    const own=isOwnChannel(o);
+    if(own===false){setNoFrame(true,o.author);note.textContent=`${profName()||'本人'}のチャンネルではないので「枠なし」にしました（枠主：${o.author}）。`}
+    else if(own===true){if($('#s_noframe').checked&&!editingStream)setNoFrame(false);note.textContent=''}
+    else note.textContent=`チャンネル：${o.author}。本人のチャンネルか判断できませんでした（接続設定で配信者の名前を入れてください）。`;
+    if(titleBlank()&&o.title)$('#s_title').value=withNoFrame(BRK(o.title),$('#s_noframe').checked);
+  }).catch(()=>{note.textContent=''});
+}
 // YouTubeのURLから開始・終了時刻とタイトルを取得（GAS経由）
 let ytBusy=false;
 async function fetchYt(auto){
   const u=$('#s_url').value.trim(),out=$('#s_calc');
   if(!ytId(u)){if(!auto)out.textContent='YouTubeのURLを入れてください。';return}
   if(!canWrite||ytBusy)return;
+  checkChannel(u);
   const btn=$('#s_fetch'),label=btn.textContent;ytBusy=true;btn.disabled=true;btn.textContent='取得中…';
   try{
     const r=await run('ytInfo',u);
     if(!r.start){out.textContent=r.scheduled?`まだ配信前のようです（予定：${r.scheduled}）。`:'配信の開始時刻が見つかりませんでした（ライブ配信ではない動画かもしれません）。';
-      if(r.title&&!$('#s_title').value.trim())$('#s_title').value=BRK(r.title);return}
+      if(r.title&&titleBlank())$('#s_title').value=withNoFrame(BRK(r.title),$('#s_noframe').checked);return}
     $('#s_date').value=r.date;$('#s_start').value=r.start;
     if(r.end)$('#s_end').value=r.end;
     if(r.durationMin)$('#s_dur').value=fmtHM(r.durationMin);
-    if(r.title&&!$('#s_title').value.trim())$('#s_title').value=BRK(r.title);
-    updateCalc();
+    if(r.title&&titleBlank())$('#s_title').value=withNoFrame(BRK(r.title),$('#s_noframe').checked);
+    updateCalc();partHint();
     out.textContent=`YouTubeから取得：${r.date} ${r.start}〜${r.end||'（配信中）'}${r.durationMin?`・${fmtDur(r.durationMin)}`:''}`;
   }catch(e){
     out.textContent=e.detail&&/不明な操作/.test(e.detail)?'GASのコードが古いようです。新しいCode.gsに差し替えて「新バージョン」でデプロイしてください。':errMsg(e);
@@ -1626,9 +1706,23 @@ $('#streamForm').addEventListener('submit',async e=>{
     durationMin:parseDur($('#s_dur').value)||'',thumb:pendingThumb.thumb,event:$('#s_event').value.trim(),bankAmount:bankVal('#s_bank')};
   if(data.bankAmount===null){$('#s_err').textContent='貯金額は0以上の数字で入れてください（空欄なら自動）。';return}
   Object.assign(data,fixBrk(data));
+  data.noFrame=$('#s_noframe').checked;data.host=data.noFrame?$('#s_hostname').value.trim():'';
+  data.title=withNoFrame(data.title,data.noFrame);
+  data.partial=data.noFrame&&$('#s_partial').checked;
+  Object.assign(data,{frameDate:'',frameStart:'',frameEnd:'',frameDur:''});
+  if(data.partial){
+    const pf=$('#s_pfrom').value,pt=$('#s_pto').value;
+    if(!valid(data)){$('#s_err').textContent='日付を入れてください。';return}
+    if(!pf||!pt||pf===pt){$('#s_err').textContent='参加した時間（から・まで）を入れてください。';return}
+    // 配信全体は frame* に残し、記録の開始・終了・長さは参加した時間にする
+    Object.assign(data,{frameDate:data.date,frameStart:data.start,frameEnd:data.end,frameDur:parseDur($('#s_dur').value)||''});
+    const a=toMin(pf),z=toMin(pt),fs=toMin(data.start);let d=z-a;if(d<=0)d+=1440;
+    if(fs!=null&&a<fs&&fs-a>360)data.date=ymd(addDays(parseYmd(data.date),1)); // 日付が変わってから参加した
+    Object.assign(data,{start:pf,end:pt,durationMin:d});
+  }
   if(thumbBusy)return;
   if(!valid(data)){$('#s_err').textContent='日付を入れてください。';return}
-  if(parseDur($('#s_dur').value)===null){$('#s_err').textContent='総配信時間は「5:53:33」「5:53」「354」のどれかの形で入れてください。';return}
+  if(!data.partial&&parseDur($('#s_dur').value)===null){$('#s_err').textContent='総配信時間は「5:53:33」「5:53」「354」のどれかの形で入れてください。';return}
   if(data.durationMin&&data.durationMin>=1440){$('#s_err').textContent='総配信時間は24時間未満で入れてください。';return}
   if(data.start&&data.start===data.end){$('#s_err').textContent='開始と終了が同じ時刻です。終了時刻を確認してください。';return}
   const btn=$('#s_save');btn.disabled=true;
