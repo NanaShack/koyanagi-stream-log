@@ -226,6 +226,9 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
 .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;cursor:pointer;width:fit-content}
 .chk input{width:17px;height:17px;accent-color:var(--accent)}
 .nfdetail{display:grid;gap:8px;padding-top:4px}
+.nftitle{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.nftitle .btn{padding:4px 10px;font-size:12.5px}
+.nftitle .hint{margin:0;flex:1 1 220px}
 .nfdetail label.f input{background:var(--surface)}
 /* stats */
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
@@ -577,6 +580,7 @@ code.sample{display:block;font-family:ui-monospace,monospace;font-size:12px;back
         <label class="chk"><input type="checkbox" id="s_noframe"> 枠なし（ほかの人の枠に参加）</label>
         <p class="hint" id="s_nfnote" aria-live="polite"></p>
         <div id="s_nfdetail" class="nfdetail" hidden>
+          <div class="nftitle"><button type="button" class="btn ghost" id="s_nftitle"></button><span class="hint">タイトルの「（枠なし）」は手で消してもかまいません。消しても枠なしの記録として保存されます。</span></div>
           <label class="f">枠主（配信したチャンネル）<input type="text" id="s_hostname" placeholder="例：〇〇ch"></label>
           <label class="chk"><input type="checkbox" id="s_partial"> 途中から・途中までの参加</label>
           <div id="s_partbox" hidden>
@@ -1602,13 +1606,17 @@ function isOwnChannel(o){
   const n=KW(profName());if(!n)return null; // 配信者の名前が未設定だと判断できない
   return KW(o.author).includes(n);
 }
+const hasNoFrameWord=()=>/^\s*[（(]枠なし[）)]/.test($('#s_title').value);
+function syncNfTitle(){$('#s_nftitle').textContent=hasNoFrameWord()?'タイトルから（枠なし）を外す':'タイトルに（枠なし）を付ける'}
 function syncNoFrame(){
-  const on=$('#s_noframe').checked;
+  const on=$('#s_noframe').checked;syncNfTitle();
   $('#s_nfdetail').hidden=!on;$('#s_partbox').hidden=!(on&&$('#s_partial').checked);partHint();
 }
 function setNoFrame(on,host){
+  const was=$('#s_noframe').checked;
   $('#s_noframe').checked=on;if(host!=null&&!$('#s_hostname').value.trim())$('#s_hostname').value=host;
-  $('#s_title').value=withNoFrame($('#s_title').value,on);syncNoFrame();
+  if(was!==on)$('#s_title').value=withNoFrame($('#s_title').value,on);
+  syncNoFrame();
 }
 function partHint(){
   const el=$('#s_parthint');if(!el)return;
@@ -1619,7 +1627,9 @@ function partHint(){
   else t+='参加した時間を入れると、配信時間・貯金・グラフにはその時間だけを数えます。';
   el.textContent=t;
 }
-$('#s_noframe').addEventListener('change',e=>{setNoFrame(e.target.checked);$('#s_nfnote').textContent=''});
+$('#s_noframe').addEventListener('change',e=>{$('#s_title').value=withNoFrame($('#s_title').value,e.target.checked);syncNoFrame();$('#s_nfnote').textContent=''});
+$('#s_nftitle').addEventListener('click',()=>{$('#s_title').value=withNoFrame($('#s_title').value,!hasNoFrameWord());syncNfTitle()});
+$('#s_title').addEventListener('input',()=>syncNfTitle());
 $('#s_partial').addEventListener('change',e=>{
   if(e.target.checked&&!$('#s_pfrom').value){$('#s_pfrom').value=$('#s_start').value;$('#s_pto').value=$('#s_end').value}
   syncNoFrame();
@@ -1707,7 +1717,7 @@ $('#streamForm').addEventListener('submit',async e=>{
   if(data.bankAmount===null){$('#s_err').textContent='貯金額は0以上の数字で入れてください（空欄なら自動）。';return}
   Object.assign(data,fixBrk(data));
   data.noFrame=$('#s_noframe').checked;data.host=data.noFrame?$('#s_hostname').value.trim():'';
-  data.title=withNoFrame(data.title,data.noFrame);
+  if(!data.noFrame)data.title=withNoFrame(data.title,false); // 枠なしのときは入力どおり（手で消した文言は戻さない）
   data.partial=data.noFrame&&$('#s_partial').checked;
   Object.assign(data,{frameDate:'',frameStart:'',frameEnd:'',frameDur:''});
   if(data.partial){
