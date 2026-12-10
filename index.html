@@ -44,7 +44,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* スマホ：入力欄の文字が16px未満だと、iPhoneがタップ時に拡大して画面が横にずれるので16pxにする */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{overflow-x:clip}
-dialog{overflow-x:hidden}
+/* ダイアログは縦にだけスクロール（横には動かさない） */
+dialog{overflow-x:hidden;overscroll-behavior:contain}
+dialog form{min-width:0;max-width:100%;overflow-x:hidden;touch-action:pan-y pinch-zoom}
+/* iPhone の日付・時刻欄は最小幅を持っていて枠からはみ出すので、欄の幅に収める */
+input[type=date],input[type=time]{display:block;width:100%;max-width:100%;min-width:0;-webkit-min-logical-width:0;min-inline-size:0}
+input::-webkit-date-and-time-value{text-align:left;min-width:0}
 @media (max-width:640px),(pointer:coarse){
   input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
   input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:40px;text-align:left}
